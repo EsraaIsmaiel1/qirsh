@@ -41,6 +41,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   authorization_expired: 'Your PIN confirmation expired. Please try again.',
   pin_too_weak: 'That PIN is too easy to guess. Choose another one.',
   categories_unique_name_idx: 'You already have a category with that name.',
+  wallet_not_empty: 'Send or spend your remaining balance before deleting your account.',
 };
 
 export class WalletApiError extends Error {
@@ -398,6 +399,11 @@ export async function deleteCategory(categoryId: string): Promise<void> {
     );
   }
   check(await supabase.from('categories').delete().eq('id', categoryId));
+}
+
+/** Permanently deletes the signed-in user's account. Needs a one-time PIN token. */
+export async function deleteMyAccount(authToken: string): Promise<void> {
+  check(await supabase.rpc('delete_my_account', { p_auth_token: authToken }));
 }
 
 // ---------------------------------------------------------------------------

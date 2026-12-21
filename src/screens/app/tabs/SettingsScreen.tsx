@@ -16,6 +16,7 @@ import {
   useTransactionCount,
   useWallet,
 } from '@/src/hooks/use-wallet-data';
+import { deleteMyAccount, walletErrorMessage } from '@/src/services/wallet-api';
 import {
   notificationsSupported,
   requestNotificationPermission,
@@ -28,7 +29,7 @@ import {
   isBiometricEnabled,
 } from '@/src/services/biometric';
 import { useSession } from '@/src/store/session-store';
-import { initials } from '@/src/utils/money';
+import { formatCents, initials } from '@/src/utils/money';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 
 export default function SettingsScreen() {
@@ -104,6 +105,31 @@ export default function SettingsScreen() {
       return;
     }
     await updatePrefs({ notificationsEnabled: true });
+  };
+
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const balanceCents = wallet.data?.balanceCents ?? 0;
+
+  const handleDeleteAccount = async () => {
+    setDeleteError(null);
+    const auth = await authorize({
+      title: 'Delete account',
+      subtitle: 'Enter your PIN to permanently delete your Qirsh account',
+      allowBiometric: false,
+    });
+    if (!auth) return;
+    setDeleting(true);
+    try {
+      await deleteMyAccount(auth.token);
+      await disableBiometric(userId);
+      await signOut();
+      router.replace('/(auth)/login');
+    } catch (e) {
+      setDeleteError(walletErrorMessage(e));
+      setDeleting(false);
+    }
   };
 
   const handleLogout = async () => {
@@ -240,6 +266,86 @@ export default function SettingsScreen() {
           <DynamicIcon name="logout" size={20} color={palette.error} />
           <Text style={[styles.logoutText, { color: palette.error }]}>Logout</Text>
         </Pressable>
+
+        {deleteOpen ? (
+          <View
+            style={[styles.card, { backgroundColor: palette.card, borderColor: palette.error }]}
+          >
+            <Text style={[styles.sectionTitle, { color: palette.error }]}>Delete account</Text>
+            <Text style={[styles.deleteText, { color: palette.mutedForeground }]}>
+              This permanently deletes your wallet, transaction history, budgets, categories and
+              contacts. It cannot be undone. People you paid keep their own records of those
+              payments.
+            </Text>
+            {balanceCents !== 0 ? (
+              <Text style={[styles.deleteText, { color: palette.error }]}>
+                Your wallet still has {wallet.data?.currency ?? 'EGP'}{' '}
+                {formatCents(balanceCents)}. Send or spend it first.
+              </Text>
+            ) : null}
+            {!hasPin ? (
+              <Text style={[styles.deleteText, { color: palette.error }]}>
+                Set a payment PIN first. It confirms that it is really you.
+              </Text>
+            ) : null}
+            {deleteError ? (
+              <Text style={[styles.deleteText, { color: palette.error }]} accessibilityRole="alert">
+                {deleteError}
+              </Text>
+            ) : null}
+            <View style={styles.deleteActions}>
+              <Pressable
+                onPress={() => {
+                  setDeleteOpen(false);
+                  setDeleteError(null);
+                }}
+                style={[styles.deleteBtn, { backgroundColor: palette.muted }]}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.logoutText, { color: palette.foreground }]}>Cancel</Text>
+              </Pressable>
+              {hasPin ? (
+                <Pressable
+                  onPress={handleDeleteAccount}
+                  disabled={deleting || balanceCents !== 0 || !wallet.data}
+                  style={[
+                    styles.deleteBtn,
+                    styles.deleteGrow,
+                    {
+                      backgroundColor: palette.error,
+                      opacity: deleting || balanceCents !== 0 || !wallet.data ? 0.5 : 1,
+                    },
+                  ]}
+                  accessibilityRole="button"
+                >
+                  <Text style={[styles.logoutText, { color: '#fff' }]}>
+                    {deleting ? 'Deleting...' : 'Delete my account'}
+                  </Text>
+                </Pressable>
+              ) : (
+                <Pressable
+                  onPress={() => router.push('/(app)/change-pin')}
+                  style={[styles.deleteBtn, styles.deleteGrow, { backgroundColor: palette.primary }]}
+                  accessibilityRole="button"
+                >
+                  <Text style={[styles.logoutText, { color: palette.primaryForeground }]}>
+                    Set PIN
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+        ) : (
+          <Pressable
+            onPress={() => setDeleteOpen(true)}
+            style={styles.deleteLink}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.deleteLinkText, { color: palette.mutedForeground }]}>
+              Delete account
+            </Text>
+          </Pressable>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -419,4 +525,16 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   logoutText: { fontSize: 16, fontWeight: '700' },
+  deleteText: { fontSize: 14, lineHeight: 20, marginBottom: 10, paddingHorizontal: 4 },
+  deleteActions: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  deleteBtn: {
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deleteGrow: { flex: 1 },
+  deleteLink: { alignItems: 'center', paddingVertical: 14 },
+  deleteLinkText: { fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
 });
