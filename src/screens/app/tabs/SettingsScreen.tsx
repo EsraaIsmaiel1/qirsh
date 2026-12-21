@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -122,7 +123,7 @@ export default function SettingsScreen() {
     if (!auth) return;
     setDeleting(true);
     try {
-      await deleteMyAccount(auth.token);
+      await deleteMyAccount(userId, auth.token);
       await disableBiometric(userId);
       await signOut();
       router.replace('/(auth)/login');
@@ -148,7 +149,10 @@ export default function SettingsScreen() {
             accessibilityRole="button"
             accessibilityLabel="Edit profile"
           >
-            <LinearAvatar text={initials(profile.data?.fullName || profile.data?.email)} />
+            <LinearAvatar
+              text={initials(profile.data?.fullName || profile.data?.email)}
+              url={profile.data?.avatarUrl}
+            />
             <View style={styles.profileText}>
               <Text style={[styles.profileName, { color: palette.foreground }]} numberOfLines={1}>
                 {profile.data?.fullName || '—'}
@@ -351,7 +355,8 @@ export default function SettingsScreen() {
   );
 }
 
-function LinearAvatar({ text }: { text: string }) {
+function LinearAvatar({ text, url }: { text: string; url?: string }) {
+  if (url) return <Image source={{ uri: url }} style={styles.avatar} contentFit="cover" />;
   return (
     <LinearGradient
       colors={['#13877B', '#0B5F57']}

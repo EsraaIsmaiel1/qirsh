@@ -1,7 +1,10 @@
 import * as Clipboard from 'expo-clipboard';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -17,7 +20,12 @@ import { DynamicIcon } from '@/src/components/wallet/DynamicIcon';
 import { GradientButton } from '@/src/components/wallet/GradientButton';
 import { Header } from '@/src/components/wallet/Header';
 import { ErrorState, LoadingState } from '@/src/components/wallet/States';
-import { useProfile, useUpdateProfileName } from '@/src/hooks/use-wallet-data';
+import {
+  useProfile,
+  useRemoveAvatar,
+  useUpdateProfileName,
+  useUploadAvatar,
+} from '@/src/hooks/use-wallet-data';
 import { walletErrorMessage } from '@/src/services/wallet-api';
 import { initials } from '@/src/utils/money';
 import type { WalletPalette } from '@/src/utils/wallet-theme';
@@ -34,6 +42,35 @@ export default function EditProfileScreen() {
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const uploadAvatar = useUploadAvatar();
+  const removeAvatar = useRemoveAvatar();
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const photoBusy = uploadAvatar.isPending || removeAvatar.isPending;
+
+  const pickPhoto = async () => {
+    setPhotoError(null);
+    const picked = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+    if (picked.canceled) return;
+    try {
+      await uploadAvatar.mutateAsync(picked.assets[0]);
+    } catch (e) {
+      setPhotoError(walletErrorMessage(e));
+    }
+  };
+
+  const deletePhoto = async () => {
+    setPhotoError(null);
+    try {
+      await removeAvatar.mutateAsync();
+    } catch (e) {
+      setPhotoError(walletErrorMessage(e));
+    }
+  };
 
   const savedName = profile.data?.fullName ?? '';
   const name = draft ?? savedName;
@@ -81,9 +118,58 @@ export default function EditProfileScreen() {
         >
           <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
             <View style={styles.avatarWrap}>
-              <View style={[styles.avatar, { backgroundColor: palette.primary }]}>
-                <Text style={styles.avatarText}>{initials(name || profile.data.email)}</Text>
-              </View>
+              <Pressable
+                onPress={pickPhoto}
+                disabled={photoBusy}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  profile.data.avatarUrl ? 'Change profile photo' : 'Add profile photo'
+                }
+              >
+                {profile.data.avatarUrl ? (
+                  <Image
+                    source={{ uri: profile.data.avatarUrl }}
+                    style={styles.avatar}
+                    contentFit="cover"
+                  />
+                ) : (
+                  <View style={[styles.avatar, { backgroundColor: palette.primary }]}>
+                    <Text style={styles.avatarText}>{initials(name || profile.data.email)}</Text>
+                  </View>
+                )}
+                <View
+                  style={[
+                    styles.camBadge,
+                    { backgroundColor: palette.card, borderColor: palette.border },
+                  ]}
+                >
+                  {photoBusy ? (
+                    <ActivityIndicator size="small" color={palette.primary} />
+                  ) : (
+                    <DynamicIcon name="camera" size={16} color={palette.foreground} />
+                  )}
+                </View>
+              </Pressable>
+              {profile.data.avatarUrl ? (
+                <Pressable
+                  onPress={deletePhoto}
+                  disabled={photoBusy}
+                  accessibilityRole="button"
+                  hitSlop={8}
+                >
+                  <Text style={[styles.removePhoto, { color: palette.mutedForeground }]}>
+                    Remove photo
+                  </Text>
+                </Pressable>
+              ) : null}
+              {photoError ? (
+                <Text
+                  style={[styles.photoError, { color: palette.error }]}
+                  accessibilityRole="alert"
+                >
+                  {photoError}
+                </Text>
+              ) : null}
             </View>
 
             <Text style={[styles.label, { color: palette.foreground }]}>Full name</Text>
@@ -195,6 +281,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: { color: '#fff', fontSize: 30, fontWeight: '800' },
+  camBadge: {
+    position: 'absolute',
+    right: -6,
+    bottom: -6,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  removePhoto: { fontSize: 13, fontWeight: '600', marginTop: 14 },
+  photoError: { fontSize: 13, marginTop: 8, textAlign: 'center' },
   label: { fontSize: 14, fontWeight: '600', marginBottom: 8 },
   inputRow: {
     flexDirection: 'row',

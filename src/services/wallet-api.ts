@@ -42,6 +42,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   pin_too_weak: 'That PIN is too easy to guess. Choose another one.',
   categories_unique_name_idx: 'You already have a category with that name.',
   wallet_not_empty: 'Send or spend your remaining balance before deleting your account.',
+  'maximum allowed size': 'That photo is too large (2 MB max). Choose a smaller one.',
 };
 
 export class WalletApiError extends Error {
@@ -72,7 +73,7 @@ export function walletErrorMessage(error: unknown): string {
   return 'Something went wrong. Please try again.';
 }
 
-function check<T>(res: { data: T; error: PostgrestError | null }): T {
+function check<T>(res: { data: T; error: PostgrestError | Error | null }): T {
   if (res.error) throw toWalletError(res.error);
   return res.data;
 }
@@ -133,7 +134,7 @@ export async function getProfile(userId: string): Promise<Profile> {
   const row = check(
     await supabase
       .from('profiles')
-      .select('id, full_name, email, wallet_tag, preferred_currency')
+      .select('id, full_name, email, wallet_tag, preferred_currency, avatar_url')
       .eq('id', userId)
       .single()
   ) as {
@@ -142,6 +143,7 @@ export async function getProfile(userId: string): Promise<Profile> {
     email: string;
     wallet_tag: string;
     preferred_currency: 'EGP' | 'USD';
+    avatar_url: string | null;
   };
   return {
     id: row.id,
@@ -149,6 +151,7 @@ export async function getProfile(userId: string): Promise<Profile> {
     email: row.email,
     walletTag: row.wallet_tag,
     preferredCurrency: row.preferred_currency,
+    avatarUrl: row.avatar_url ?? undefined,
   };
 }
 
@@ -325,6 +328,36 @@ export async function updateProfileName(userId: string, fullName: string): Promi
   check(await supabase.from('profiles').update({ full_name: name }).eq('id', userId));
 }
 
+const AVATAR_BUCKET = 'avatars';
+/** Must match allowed_mime_types on the bucket (supabase/migrations/*_avatars_bucket.sql). */
+const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+/** Uploads a picked photo as the user's profile picture and saves its URL on the profile. */
+export async function uploadAvatar(
+  userId: string,
+  photo: { uri: string; mimeType?: string | null }
+): Promise<void> {
+  const contentType = photo.mimeType ?? 'image/jpeg';
+  if (!AVATAR_TYPES.includes(contentType)) {
+    throw new WalletApiError('Please choose a JPEG, PNG or WebP photo.');
+  }
+  const body = await fetch(photo.uri).then((r) => r.arrayBuffer());
+  // One fixed object per user, so a new photo replaces the old one instead of piling up.
+  const path = `${userId}/avatar`;
+  check(
+    await supabase.storage.from(AVATAR_BUCKET).upload(path, body, { contentType, upsert: true })
+  );
+  const { publicUrl } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path).data;
+  // The URL never changes, so a version param makes <Image> fetch the new photo.
+  const avatarUrl = `${publicUrl}?v=${Date.now()}`;
+  check(await supabase.from('profiles').update({ avatar_url: avatarUrl }).eq('id', userId));
+}
+
+export async function removeAvatar(userId: string): Promise<void> {
+  check(await supabase.from('profiles').update({ avatar_url: null }).eq('id', userId));
+  check(await supabase.storage.from(AVATAR_BUCKET).remove([`${userId}/avatar`]));
+}
+
 /** Creates or replaces the monthly budget for one category. */
 export async function setBudget(input: {
   userId: string;
@@ -402,8 +435,11 @@ export async function deleteCategory(categoryId: string): Promise<void> {
 }
 
 /** Permanently deletes the signed-in user's account. Needs a one-time PIN token. */
-export async function deleteMyAccount(authToken: string): Promise<void> {
+export async function deleteMyAccount(userId: string, authToken: string): Promise<void> {
   check(await supabase.rpc('delete_my_account', { p_auth_token: authToken }));
+  // The photo is public, so don't leave it behind. Runs after the delete so a refused delete
+  // keeps it; the still-valid session token passes the bucket policy. Best effort.
+  await supabase.storage.from(AVATAR_BUCKET).remove([`${userId}/avatar`]);
 }
 
 // ---------------------------------------------------------------------------

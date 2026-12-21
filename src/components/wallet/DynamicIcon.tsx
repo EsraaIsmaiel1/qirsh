@@ -54,6 +54,7 @@ const NAME_MAP: Record<string, IconName> = {
   gift: 'gift-outline',
   plane: 'airplane',
   paw: 'paw',
+  camera: 'camera-outline',
 };
 
 function toKey(name: string): string {
