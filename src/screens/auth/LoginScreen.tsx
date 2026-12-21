@@ -21,7 +21,7 @@ import { useWalletTheme } from '@/src/store/wallet-theme-store';
 export default function LoginScreen() {
   const router = useRouter();
   const { signIn } = useSession();
-  const { palette, scheme } = useWalletTheme();
+  const { palette } = useWalletTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -106,7 +106,17 @@ export default function LoginScreen() {
               </Pressable>
             </View>
 
-            <Pressable style={styles.forgot}>
+            <Pressable
+              style={styles.forgot}
+              hitSlop={8}
+              accessibilityRole="button"
+              onPress={() =>
+                router.push({
+                  pathname: '/(auth)/forgot-password',
+                  params: email.trim() ? { email: email.trim() } : {},
+                })
+              }
+            >
               <Text style={{ color: palette.primary, fontWeight: '600', fontSize: 14 }}>
                 Forgot Password?
               </Text>

@@ -17,6 +17,8 @@ import {
   useWallet,
 } from '@/src/hooks/use-wallet-data';
 import { walletErrorMessage } from '@/src/services/wallet-api';
+import { usePrefs } from '@/src/store/prefs-store';
+import { hasUnreadIncoming } from '@/src/utils/activity';
 
 function greeting(date = new Date()): string {
   const h = date.getHours();
@@ -31,6 +33,8 @@ export default function HomeScreen() {
   const profile = useProfile();
   const wallet = useWallet();
   const recent = useRecentTransactions(5);
+  const { notificationsSeenAt } = usePrefs();
+  const hasUnread = hasUnreadIncoming(recent.data, notificationsSeenAt);
   const refreshWallet = useRefreshWallet();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -68,11 +72,13 @@ export default function HomeScreen() {
             </Text>
           </View>
           <Pressable
+            onPress={() => router.push('/(app)/notifications')}
             style={[styles.bell, { backgroundColor: palette.card, borderColor: palette.border }]}
             accessibilityRole="button"
+            accessibilityLabel={hasUnread ? 'Notifications, new activity' : 'Notifications'}
           >
             <DynamicIcon name="bell" size={20} color={palette.foreground} />
-            <View style={[styles.dot, { backgroundColor: palette.error }]} />
+            {hasUnread ? <View style={[styles.dot, { backgroundColor: palette.error }]} /> : null}
           </Pressable>
         </View>
 

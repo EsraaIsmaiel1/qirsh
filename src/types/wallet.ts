@@ -42,6 +42,8 @@ export interface Contact {
   walletTag: string;
   avatar: string;
   nickname?: string;
+  /** The person's own name, shown under a nickname. */
+  fullName?: string;
 }
 
 export interface ExpenseCategory {
@@ -53,6 +55,8 @@ export interface ExpenseCategory {
   spentCents: number;
   /** Monthly budget, or null if the user hasn't set one. */
   budgetCents: number | null;
+  /** true for a category the user created (can be deleted), false for built-ins. */
+  custom: boolean;
 }
 
 export interface MonthlyTotal {

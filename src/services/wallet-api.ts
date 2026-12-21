@@ -40,6 +40,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   authorization_required: 'Please confirm the payment with your PIN again.',
   authorization_expired: 'Your PIN confirmation expired. Please try again.',
   pin_too_weak: 'That PIN is too easy to guess. Choose another one.',
+  categories_unique_name_idx: 'You already have a category with that name.',
 };
 
 export class WalletApiError extends Error {
@@ -208,7 +209,46 @@ export async function listContacts(): Promise<Contact[]> {
     walletTag: r.wallet_tag,
     avatar: initials(r.nickname || r.full_name || r.wallet_tag),
     nickname: r.nickname ?? undefined,
+    fullName: r.full_name || undefined,
   }));
+}
+
+/** Trimmed nickname (null clears it), or a user-facing error if it is too long. */
+export function normalizeNickname(input: string): { nickname: string | null } | { error: string } {
+  const trimmed = input.trim().replace(/\s+/g, ' ');
+  if (trimmed.length > 60) return { error: 'Nickname is too long (60 characters max).' };
+  return { nickname: trimmed || null };
+}
+
+export async function saveContact(userId: string, contactId: string): Promise<void> {
+  check(
+    await supabase
+      .from('contacts')
+      .upsert(
+        { owner_id: userId, contact_id: contactId },
+        { onConflict: 'owner_id,contact_id', ignoreDuplicates: true }
+      )
+  );
+}
+
+export async function renameContact(input: {
+  userId: string;
+  contactId: string;
+  nickname: string | null;
+}): Promise<void> {
+  check(
+    await supabase
+      .from('contacts')
+      .update({ nickname: input.nickname })
+      .eq('owner_id', input.userId)
+      .eq('contact_id', input.contactId)
+  );
+}
+
+export async function removeContact(userId: string, contactId: string): Promise<void> {
+  check(
+    await supabase.from('contacts').delete().eq('owner_id', userId).eq('contact_id', contactId)
+  );
 }
 
 /** Exact match on wallet tag (with or without @) or email. */
@@ -232,7 +272,13 @@ export async function findRecipient(query: string): Promise<Contact | null> {
 
 /** Expense categories with this month's spending and the user's budget. */
 export async function listExpenseCategories(): Promise<ExpenseCategory[]> {
-  const rows = check(await supabase.rpc('spending_by_category')) as {
+  // RLS only returns the user's own rows when filtering out built-ins (user_id null).
+  const [spending, own] = await Promise.all([
+    supabase.rpc('spending_by_category'),
+    supabase.from('categories').select('id').not('user_id', 'is', null),
+  ]);
+  const ownIds = new Set((check(own) as { id: string }[]).map((r) => r.id));
+  const rows = check(spending) as {
     category_id: string;
     name: string;
     icon: string;
@@ -247,6 +293,7 @@ export async function listExpenseCategories(): Promise<ExpenseCategory[]> {
     color: r.color,
     spentCents: Number(r.spent_cents),
     budgetCents: r.budget_cents == null ? null : Number(r.budget_cents),
+    custom: ownIds.has(r.category_id),
   }));
 }
 
@@ -263,6 +310,94 @@ export async function getMonthlyTotals(months = 6): Promise<MonthlyTotal[]> {
     outCents: Number(r.out_cents),
     expenseCents: Number(r.expense_cents),
   }));
+}
+
+// ---------------------------------------------------------------------------
+// Profile and budgets (plain table writes, limited by RLS and column grants)
+// ---------------------------------------------------------------------------
+
+/** Only full_name, avatar_url and preferred_currency are writable by the user. */
+export async function updateProfileName(userId: string, fullName: string): Promise<void> {
+  const name = fullName.trim();
+  if (!name) throw new WalletApiError('Please enter your name.');
+  if (name.length > 100) throw new WalletApiError('Name is too long (100 characters max).');
+  check(await supabase.from('profiles').update({ full_name: name }).eq('id', userId));
+}
+
+/** Creates or replaces the monthly budget for one category. */
+export async function setBudget(input: {
+  userId: string;
+  categoryId: string;
+  monthlyLimitCents: number;
+}): Promise<void> {
+  check(
+    await supabase.from('budgets').upsert(
+      {
+        user_id: input.userId,
+        category_id: input.categoryId,
+        monthly_limit_cents: input.monthlyLimitCents,
+      },
+      { onConflict: 'user_id,category_id' }
+    )
+  );
+}
+
+export async function removeBudget(input: { userId: string; categoryId: string }): Promise<void> {
+  check(
+    await supabase
+      .from('budgets')
+      .delete()
+      .eq('user_id', input.userId)
+      .eq('category_id', input.categoryId)
+  );
+}
+
+/** Trimmed name, or a user-facing error if it is empty, too long or already taken. */
+export function validateCategoryName(
+  name: string,
+  existing: readonly string[]
+): { name: string } | { error: string } {
+  const trimmed = name.trim().replace(/\s+/g, ' ');
+  if (!trimmed) return { error: 'Please enter a category name.' };
+  if (trimmed.length > 40) return { error: 'Category name is too long (40 characters max).' };
+  const lower = trimmed.toLowerCase();
+  if (existing.some((n) => n.toLowerCase() === lower)) {
+    return { error: 'You already have a category with that name.' };
+  }
+  return { name: trimmed };
+}
+
+export async function createCategory(input: {
+  userId: string;
+  name: string;
+  icon: string;
+  color: string;
+}): Promise<void> {
+  check(
+    await supabase.from('categories').insert({
+      user_id: input.userId,
+      kind: 'expense',
+      name: input.name,
+      icon: input.icon,
+      color: input.color,
+    })
+  );
+}
+
+/** Deletes one of the user's own categories, refusing if any transaction uses it. */
+export async function deleteCategory(categoryId: string): Promise<void> {
+  // Deleting would clear category_id on past expenses (on delete set null) and lose that history.
+  const { count, error } = await supabase
+    .from('transactions')
+    .select('id', { count: 'exact', head: true })
+    .eq('category_id', categoryId);
+  if (error) throw toWalletError(error);
+  if ((count ?? 0) > 0) {
+    throw new WalletApiError(
+      'This category has expenses logged against it, so it cannot be deleted.'
+    );
+  }
+  check(await supabase.from('categories').delete().eq('id', categoryId));
 }
 
 // ---------------------------------------------------------------------------

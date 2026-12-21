@@ -166,6 +166,18 @@ export default function AddExpenseScreen() {
                 </Text>
               </Pressable>
             ))}
+            {categoriesQuery.isSuccess ? (
+              <Pressable
+                onPress={() => router.push('/(app)/budgets')}
+                style={[styles.catCell, styles.newCatCell, { borderColor: palette.border }]}
+                accessibilityRole="button"
+              >
+                <View style={[styles.catIcon, { backgroundColor: palette.muted }]}>
+                  <DynamicIcon name="plus" size={28} color={palette.primary} />
+                </View>
+                <Text style={[styles.catName, { color: palette.primary }]}>New category</Text>
+              </Pressable>
+            ) : null}
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -300,6 +312,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 12,
     borderWidth: StyleSheet.hairlineWidth,
+  },
+  newCatCell: {
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    justifyContent: 'center',
   },
   catName: { fontWeight: '700', fontSize: 15, marginBottom: 6, textAlign: 'center' },
   catBudget: { fontSize: 11, textAlign: 'center' },

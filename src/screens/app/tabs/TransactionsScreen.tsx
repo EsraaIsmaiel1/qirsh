@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { Text } from '@/src/components/ui/Text';
+import { Text, TextInput } from '@/src/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DynamicIcon } from '@/src/components/wallet/DynamicIcon';
@@ -10,6 +10,7 @@ import { ErrorState, LoadingState } from '@/src/components/wallet/States';
 import { useTransactions } from '@/src/hooks/use-wallet-data';
 import { walletErrorMessage } from '@/src/services/wallet-api';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { matchesSearch } from '@/src/utils/activity';
 
 type Filter = 'all' | 'income' | 'expense' | 'transfer';
 
@@ -24,22 +25,41 @@ export default function TransactionsScreen() {
   const { palette } = useWalletTheme();
   const [filter, setFilter] = useState<Filter>('all');
 
+  const [search, setSearch] = useState('');
+
   const query = useTransactions(filter);
-  const list = query.data ?? [];
+  // shortcut: searches only the latest 100 loaded rows; move to a server-side ilike query if users need older history.
+  const list = (query.data ?? []).filter((t) => matchesSearch(t, search));
+  const searching = search.trim().length > 0;
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-      <Header
-        title="Transactions"
-        action={
+      <Header title="Transactions" />
+      <View
+        style={[styles.search, { backgroundColor: palette.muted, borderColor: palette.border }]}
+      >
+        <DynamicIcon name="search" size={20} color={palette.mutedForeground} />
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search name, category, note or amount"
+          placeholderTextColor={palette.mutedForeground}
+          accessibilityLabel="Search transactions"
+          autoCorrect={false}
+          returnKeyType="search"
+          style={[styles.searchInput, { color: palette.foreground }]}
+        />
+        {searching ? (
           <Pressable
-            style={[styles.iconBtn, { backgroundColor: palette.muted }]}
+            onPress={() => setSearch('')}
+            hitSlop={10}
             accessibilityRole="button"
+            accessibilityLabel="Clear search"
           >
-            <DynamicIcon name="filter" size={20} color={palette.foreground} />
+            <DynamicIcon name="x" size={18} color={palette.mutedForeground} />
           </Pressable>
-        }
-      />
+        ) : null}
+      </View>
       <View style={styles.tabs}>
         <ScrollView
           horizontal
@@ -101,7 +121,9 @@ export default function TransactionsScreen() {
               No Transactions Found
             </Text>
             <Text style={[styles.emptySub, { color: palette.mutedForeground }]}>
-              There are no {filter !== 'all' ? filter : ''} transactions to display.
+              {searching
+                ? `Nothing matches “${search.trim()}”.`
+                : `There are no ${filter !== 'all' ? filter : ''} transactions to display.`}
             </Text>
           </View>
         )}
@@ -112,13 +134,18 @@ export default function TransactionsScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  iconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+  search: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 8,
+    marginHorizontal: 17,
+    marginTop: 4,
+    paddingHorizontal: 12,
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 1,
   },
+  searchInput: { flex: 1, fontSize: 14, paddingVertical: 0 },
   tabs: { paddingHorizontal: 17, paddingVertical: 12 },
   tabRow: { gap: 8, paddingBottom: 4 },
   tab: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, marginRight: 8 },

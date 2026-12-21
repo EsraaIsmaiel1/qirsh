@@ -49,6 +49,11 @@ const NAME_MAP: Record<string, IconName> = {
   users: 'account-multiple-outline',
   'cash': 'cash',
   fingerprint: 'fingerprint',
+  home: 'home-outline',
+  coffee: 'coffee-outline',
+  gift: 'gift-outline',
+  plane: 'airplane',
+  paw: 'paw',
 };
 
 function toKey(name: string): string {

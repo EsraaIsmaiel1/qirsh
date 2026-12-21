@@ -1,7 +1,7 @@
 import { format } from 'date-fns';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,6 +10,7 @@ import type { WalletPalette } from '@/src/utils/wallet-theme';
 import { Header } from '@/src/components/wallet/Header';
 import { ErrorState, LoadingState } from '@/src/components/wallet/States';
 import { useTransactionById } from '@/src/hooks/use-wallet-data';
+import { downloadReceipt, shareReceiptText } from '@/src/services/receipt';
 import { walletErrorMessage } from '@/src/services/wallet-api';
 import { formatCents } from '@/src/utils/money';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
@@ -20,6 +21,21 @@ export default function TransactionDetailScreen() {
   const { palette } = useWalletTheme();
   const query = useTransactionById(id);
   const transaction = query.data;
+  const [busy, setBusy] = useState<'download' | 'share' | null>(null);
+
+  const runReceiptAction = async (kind: 'download' | 'share', action: () => Promise<void>) => {
+    setBusy(kind);
+    try {
+      await action();
+    } catch (e) {
+      Alert.alert(
+        "Couldn't create receipt",
+        e instanceof Error && e.message ? e.message : 'Please try again.'
+      );
+    } finally {
+      setBusy(null);
+    }
+  };
 
   if (query.isLoading || query.isError) {
     return (
@@ -139,15 +155,29 @@ export default function TransactionDetailScreen() {
 
         <View style={styles.actions}>
           <Pressable
+            onPress={() => runReceiptAction('download', () => downloadReceipt(transaction))}
+            disabled={busy !== null}
             style={[styles.actionBtn, { backgroundColor: palette.muted }]}
-            accessibilityRole="button">
-            <DynamicIcon name="download" size={20} color={palette.foreground} />
+            accessibilityRole="button"
+            accessibilityLabel="Download receipt as PDF">
+            {busy === 'download' ? (
+              <ActivityIndicator color={palette.foreground} />
+            ) : (
+              <DynamicIcon name="download" size={20} color={palette.foreground} />
+            )}
             <Text style={[styles.actionTxt, { color: palette.foreground }]}>Download</Text>
           </Pressable>
           <Pressable
+            onPress={() => runReceiptAction('share', () => shareReceiptText(transaction))}
+            disabled={busy !== null}
             style={[styles.actionBtn, { backgroundColor: palette.muted }]}
-            accessibilityRole="button">
-            <DynamicIcon name="share" size={20} color={palette.foreground} />
+            accessibilityRole="button"
+            accessibilityLabel="Share receipt">
+            {busy === 'share' ? (
+              <ActivityIndicator color={palette.foreground} />
+            ) : (
+              <DynamicIcon name="share" size={20} color={palette.foreground} />
+            )}
             <Text style={[styles.actionTxt, { color: palette.foreground }]}>Share</Text>
           </Pressable>
         </View>

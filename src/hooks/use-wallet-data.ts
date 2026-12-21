@@ -12,9 +12,19 @@ import {
   listContacts,
   listExpenseCategories,
   listTransactions,
+  removeBudget,
   sendMoney,
+  setBudget,
+  updateProfileName,
   type TransactionFilter,
+  createCategory,
+  deleteCategory,
+  removeContact,
+  renameContact,
+  saveContact,
 } from '@/src/services/wallet-api';
+import { notifyMoneyReceived } from '@/src/services/notifications';
+import { usePrefsStore } from '@/src/store/prefs-store';
 import { getSecurityStatus } from '@/src/services/security-api';
 import { supabase } from '@/src/services/supabase';
 import { useSessionStore } from '@/src/store/session-store';
@@ -148,6 +158,78 @@ export function useAddExpense() {
   return useMutation({ mutationFn: addExpense, onSettled: refresh });
 }
 
+export function useUpdateProfileName() {
+  const uid = useUserId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (fullName: string) => updateProfileName(uid, fullName),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: walletKeys.profile(uid) }),
+  });
+}
+
+export function useSetBudget() {
+  const uid = useUserId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { categoryId: string; monthlyLimitCents: number | null }) =>
+      input.monthlyLimitCents == null
+        ? removeBudget({ userId: uid, categoryId: input.categoryId })
+        : setBudget({
+            userId: uid,
+            categoryId: input.categoryId,
+            monthlyLimitCents: input.monthlyLimitCents,
+          }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: walletKeys.categories(uid) }),
+  });
+}
+
+export function useCreateCategory() {
+  const uid = useUserId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { name: string; icon: string; color: string }) =>
+      createCategory({ userId: uid, ...input }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: walletKeys.categories(uid) }),
+  });
+}
+
+export function useSaveContact() {
+  const uid = useUserId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (contactId: string) => saveContact(uid, contactId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: walletKeys.contacts(uid) }),
+  });
+}
+
+export function useRenameContact() {
+  const uid = useUserId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { contactId: string; nickname: string | null }) =>
+      renameContact({ userId: uid, ...input }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: walletKeys.contacts(uid) }),
+  });
+}
+
+export function useRemoveContact() {
+  const uid = useUserId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (contactId: string) => removeContact(uid, contactId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: walletKeys.contacts(uid) }),
+  });
+}
+
+export function useDeleteCategory() {
+  const uid = useUserId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteCategory,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: walletKeys.categories(uid) }),
+  });
+}
+
 /**
  * Listens for balance / transaction changes (e.g. money received from someone
  * else) and refreshes the cached data. Mount once inside the signed-in area.
@@ -172,8 +254,33 @@ export function useWalletRealtime() {
       )
       .on(
         'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'transactions', filter: `user_id=eq.${uid}` },
-        refresh
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'transactions',
+          filter: `user_id=eq.${uid}`,
+        },
+        (payload) => {
+          refresh();
+          const row = payload.new as {
+            type?: string;
+            direction?: string;
+            amount_cents?: number | string;
+            currency?: string;
+            counterparty_name?: string | null;
+          };
+          if (
+            row.type === 'transfer' &&
+            row.direction === 'in' &&
+            usePrefsStore.getState().prefs.notificationsEnabled
+          ) {
+            void notifyMoneyReceived({
+              amountCents: Number(row.amount_cents ?? 0),
+              currency: row.currency ?? 'EGP',
+              from: row.counterparty_name ?? undefined,
+            });
+          }
+        }
       )
       .subscribe();
 

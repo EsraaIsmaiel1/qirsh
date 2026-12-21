@@ -1,4 +1,5 @@
 import { AuthError, type Session } from '@supabase/supabase-js';
+import * as Linking from 'expo-linking';
 import { useEffect, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
@@ -18,7 +19,16 @@ type SessionState = {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (fullName: string, email: string, password: string) => Promise<SignUpResult>;
   signOut: () => Promise<void>;
+  /** Emails a link that opens the reset-password screen. */
+  requestPasswordReset: (email: string) => Promise<void>;
+  /** Sets a new password for the signed-in (or recovering) user. */
+  updatePassword: (password: string) => Promise<void>;
 };
+
+/** Where the reset email sends people: qirsh://reset-password on device, /reset-password on web. */
+export function passwordResetRedirectUrl(): string {
+  return Linking.createURL('reset-password');
+}
 
 /** Turns Supabase auth errors into short messages that are safe to show the user. */
 export function authErrorMessage(error: unknown): string {
@@ -75,6 +85,16 @@ export const useSessionStore = create<SessionState>((set) => ({
     queryClient.clear();
     set({ session: null, isSignedIn: false });
   },
+  requestPasswordReset: async (email) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      redirectTo: passwordResetRedirectUrl(),
+    });
+    if (error) throw error;
+  },
+  updatePassword: async (password) => {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+  },
 }));
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -103,6 +123,8 @@ export function useSession() {
       signIn: s.signIn,
       signUp: s.signUp,
       signOut: s.signOut,
+      requestPasswordReset: s.requestPasswordReset,
+      updatePassword: s.updatePassword,
     }))
   );
 }

@@ -14,7 +14,13 @@ import {
   useProfile,
   useSecurityStatus,
   useTransactionCount,
+  useWallet,
 } from '@/src/hooks/use-wallet-data';
+import {
+  notificationsSupported,
+  requestNotificationPermission,
+} from '@/src/services/notifications';
+import { usePrefs, usePrefsStore } from '@/src/store/prefs-store';
 import {
   disableBiometric,
   enableBiometric,
@@ -30,10 +36,11 @@ export default function SettingsScreen() {
   const { signOut, session } = useSession();
   const userId = session?.user.id ?? '';
   const { palette, scheme, toggleTheme } = useWalletTheme();
-  const [currency, setCurrency] = useState<'EGP' | 'USD'>('EGP');
-  const [notifications, setNotifications] = useState(true);
+  const { notificationsEnabled } = usePrefs();
+  const updatePrefs = usePrefsStore((s) => s.update);
   const [biometric, setBiometric] = useState(false);
   const profile = useProfile();
+  const wallet = useWallet();
   const txCount = useTransactionCount();
   const contacts = useContacts();
   const security = useSecurityStatus();
@@ -80,6 +87,25 @@ export default function SettingsScreen() {
     setBiometric(await enableBiometric(userId, auth.pin));
   };
 
+  const toggleNotifications = async () => {
+    if (notificationsEnabled) {
+      await updatePrefs({ notificationsEnabled: false });
+      return;
+    }
+    if (!notificationsSupported()) {
+      Alert.alert('Not available', 'Money received alerts work in the Qirsh app on your phone.');
+      return;
+    }
+    if (!(await requestNotificationPermission())) {
+      Alert.alert(
+        'Notifications are off',
+        'Allow notifications for Qirsh in your phone settings to get alerts when you receive money.'
+      );
+      return;
+    }
+    await updatePrefs({ notificationsEnabled: true });
+  };
+
   const handleLogout = async () => {
     await signOut();
     router.replace('/(auth)/login');
@@ -90,7 +116,12 @@ export default function SettingsScreen() {
       <Header title="Settings" />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <View style={styles.profileRow}>
+          <Pressable
+            onPress={() => router.push('/(app)/edit-profile')}
+            style={styles.profileRow}
+            accessibilityRole="button"
+            accessibilityLabel="Edit profile"
+          >
             <LinearAvatar text={initials(profile.data?.fullName || profile.data?.email)} />
             <View style={styles.profileText}>
               <Text style={[styles.profileName, { color: palette.foreground }]} numberOfLines={1}>
@@ -103,10 +134,10 @@ export default function SettingsScreen() {
                 {profile.data?.email ?? ''}
               </Text>
             </View>
-            <Pressable style={[styles.smallIcon, { backgroundColor: palette.muted }]}>
+            <View style={[styles.smallIcon, { backgroundColor: palette.muted }]}>
               <DynamicIcon name="chevron-right" size={20} color={palette.mutedForeground} />
-            </Pressable>
-          </View>
+            </View>
+          </Pressable>
           <View style={[styles.statsRow, { borderTopColor: palette.border }]}>
             <View style={styles.stat}>
               <Text style={[styles.statNum, { color: palette.primary }]}>
@@ -137,18 +168,38 @@ export default function SettingsScreen() {
           />
           <SettingsRow
             palette={palette}
+            icon="tag"
+            title="Budgets & categories"
+            subtitle="Set spending limits and add your own categories"
+            onPress={() => router.push('/(app)/budgets')}
+          />
+          <SettingsRow
+            palette={palette}
+            icon="users"
+            title="Contacts"
+            subtitle="Save, rename or remove people you pay"
+            onPress={() => router.push('/(app)/contacts')}
+          />
+          <SettingsRow
+            palette={palette}
             icon="globe"
-            title="Currency"
-            subtitle={currency}
-            onPress={() => setCurrency(currency === 'EGP' ? 'USD' : 'EGP')}
+            title="Wallet currency"
+            subtitle={wallet.data?.currency ?? '—'}
+            showChevron={false}
           />
           <SettingsToggleRow
             palette={palette}
             icon="bell"
-            title="Notifications"
-            subtitle={notifications ? 'Enabled' : 'Disabled'}
-            value={notifications}
-            onToggle={() => setNotifications(!notifications)}
+            title="Money received alerts"
+            subtitle={
+              !notificationsSupported()
+                ? 'Not available on web'
+                : notificationsEnabled
+                  ? 'Notify me while the app is open'
+                  : 'Off'
+            }
+            value={notificationsEnabled && notificationsSupported()}
+            onToggle={toggleNotifications}
           />
         </View>
 
@@ -219,11 +270,17 @@ function SettingsRow({
   icon: string;
   title: string;
   subtitle: string;
-  onPress: () => void;
+  /** Omit for a read-only row. */
+  onPress?: () => void;
   showChevron?: boolean;
 }) {
   return (
-    <Pressable onPress={onPress} style={styles.row}>
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      style={styles.row}
+      accessibilityRole={onPress ? 'button' : 'text'}
+    >
       <View style={[styles.rowIcon, { backgroundColor: palette.muted }]}>
         <DynamicIcon name={icon} size={20} color={palette.foreground} />
       </View>
@@ -254,7 +311,12 @@ function SettingsToggleRow({
   onToggle: () => void;
 }) {
   return (
-    <Pressable onPress={onToggle} style={styles.row}>
+    <Pressable
+      onPress={onToggle}
+      style={styles.row}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+    >
       <View style={[styles.rowIcon, { backgroundColor: palette.muted }]}>
         <DynamicIcon name={icon} size={20} color={palette.foreground} />
       </View>
