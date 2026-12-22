@@ -1,5 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ComponentProps } from 'react';
+import { useIsRTL } from '@/src/i18n';
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
@@ -54,7 +55,10 @@ const NAME_MAP: Record<string, IconName> = {
   gift: 'gift-outline',
   plane: 'airplane',
   paw: 'paw',
+  camera: 'camera-outline',
 };
+
+const DIRECTIONAL = new Set(['chevron-right', 'arrow-right', 'send']);
 
 function toKey(name: string): string {
   return name.replace(/-/g, '').toLowerCase();
@@ -69,6 +73,16 @@ export function DynamicIcon({
   size?: number;
   color: string;
 }) {
+  const rtl = useIsRTL();
   const mapped = NAME_MAP[name] ?? NAME_MAP[toKey(name)] ?? ('help-circle-outline' as IconName);
-  return <MaterialCommunityIcons name={mapped} size={size} color={color} />;
+  // Arrows that mean "forward" point the other way in Arabic.
+  const flip = rtl && DIRECTIONAL.has(name);
+  return (
+    <MaterialCommunityIcons
+      name={mapped}
+      size={size}
+      color={color}
+      style={flip ? { transform: [{ scaleX: -1 }] } : undefined}
+    />
+  );
 }

@@ -1,5 +1,4 @@
 import { useRouter } from 'expo-router';
-import { formatDistanceToNow } from 'date-fns';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Text';
@@ -8,6 +7,8 @@ import { DynamicIcon } from '@/src/components/wallet/DynamicIcon';
 import type { Transaction } from '@/src/types/wallet';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import { formatCents } from '@/src/utils/money';
+import { timeAgo, useT } from '@/src/i18n';
+import { statusLabel } from '@/src/utils/activity';
 
 type TransactionItemProps = {
   transaction: Transaction;
@@ -17,6 +18,7 @@ type TransactionItemProps = {
 export function TransactionItem({ transaction, onPress }: TransactionItemProps) {
   const router = useRouter();
   const { palette } = useWalletTheme();
+  useT();
   const isIncoming = transaction.direction === 'in';
   const isIncome = transaction.type === 'income' || (transaction.type === 'transfer' && isIncoming);
   const isExpense = transaction.type === 'expense';
@@ -41,7 +43,7 @@ export function TransactionItem({ transaction, onPress }: TransactionItemProps) 
   };
 
   const title = transaction.recipient ?? transaction.sender ?? transaction.category;
-  const relative = formatDistanceToNow(new Date(transaction.date), { addSuffix: true });
+  const relative = timeAgo(new Date(transaction.date));
 
   return (
     <Pressable
@@ -63,7 +65,7 @@ export function TransactionItem({ transaction, onPress }: TransactionItemProps) 
           {transaction.currency} {formatCents(transaction.amountCents)}
         </Text>
         <Text style={[styles.status, { color: palette.mutedForeground }]}>
-          {transaction.status}
+          {statusLabel(transaction.status)}
         </Text>
       </View>
     </Pressable>

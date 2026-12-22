@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { queryClient } from '../services/query-client';
 import { supabase } from '../services/supabase';
+import { t } from '@/src/i18n';
 
 export type SignUpResult = {
   /** True when Supabase requires the user to confirm their email before a session exists. */
@@ -34,17 +35,17 @@ export function passwordResetRedirectUrl(): string {
 export function authErrorMessage(error: unknown): string {
   if (error instanceof AuthError) {
     const msg = error.message.toLowerCase();
-    if (msg.includes('invalid login credentials')) return 'Incorrect email or password.';
-    if (msg.includes('email not confirmed')) return 'Please confirm your email before signing in.';
-    if (msg.includes('already registered')) return 'An account with this email already exists.';
+    if (msg.includes('invalid login credentials')) return t('Incorrect email or password.');
+    if (msg.includes('email not confirmed')) return t('Please confirm your email before signing in.');
+    if (msg.includes('already registered')) return t('An account with this email already exists.');
     if (msg.includes('password')) return error.message;
-    if (error.status === 429) return 'Too many attempts. Please wait a moment and try again.';
+    if (error.status === 429) return t('Too many attempts. Please wait a moment and try again.');
     return error.message;
   }
   if (error instanceof Error && /network|fetch/i.test(error.message)) {
-    return 'Network error. Check your connection and try again.';
+    return t('Network error. Check your connection and try again.');
   }
-  return 'Something went wrong. Please try again.';
+  return t('Something went wrong. Please try again.');
 }
 
 export const useSessionStore = create<SessionState>((set) => ({

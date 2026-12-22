@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { DynamicIcon } from '@/src/components/wallet/DynamicIcon';
 import { PIN_LENGTH } from '@/src/services/security-api';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { useT } from '@/src/i18n';
 
 type PinPadProps = {
   title: string;
@@ -35,6 +36,7 @@ function tap() {
 /** Inline 6-digit PIN entry with a numeric keypad. */
 export function PinPad({ title, subtitle, error, busy, onComplete, onBiometric }: PinPadProps) {
   const { palette } = useWalletTheme();
+  const t = useT();
   const [digits, setDigits] = useState('');
 
   const press = (key: (typeof KEYS)[number]) => {
@@ -67,7 +69,7 @@ export function PinPad({ title, subtitle, error, busy, onComplete, onBiometric }
         <Text style={[styles.subtitle, { color: palette.mutedForeground }]}>{subtitle}</Text>
       ) : null}
 
-      <View style={styles.dots} accessibilityLabel={`${digits.length} of ${PIN_LENGTH} digits entered`}>
+      <View style={styles.dots} accessibilityLabel={t('{count} of {total} digits entered', { count: digits.length, total: PIN_LENGTH })}>
         {Array.from({ length: PIN_LENGTH }).map((_, i) => (
           <View
             key={i}
@@ -90,7 +92,8 @@ export function PinPad({ title, subtitle, error, busy, onComplete, onBiometric }
         ) : null}
       </View>
 
-      <View style={styles.grid}>
+      {/* @ts-expect-error dir is a react-native-web prop; web ignores style direction */}
+      <View style={styles.grid} dir="ltr">
         {KEYS.map((key) => {
           if (key === 'bio' && !onBiometric) return <View key={key} style={styles.key} />;
           return (
@@ -105,7 +108,7 @@ export function PinPad({ title, subtitle, error, busy, onComplete, onBiometric }
               ]}
               accessibilityRole="button"
               accessibilityLabel={
-                key === 'del' ? 'Delete' : key === 'bio' ? 'Use fingerprint or Face ID' : key
+                key === 'del' ? t('Delete') : key === 'bio' ? t('Use fingerprint or Face ID') : key
               }
             >
               {key === 'del' ? (
@@ -131,6 +134,7 @@ type PinPadModalProps = PinPadProps & {
 /** Full-screen PIN prompt used before payments. */
 export function PinPadModal({ visible, onCancel, ...pad }: PinPadModalProps) {
   const { palette } = useWalletTheme();
+  const t = useT();
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onCancel}>
       <SafeAreaView style={[styles.modal, { backgroundColor: palette.background }]}>
@@ -140,9 +144,9 @@ export function PinPadModal({ visible, onCancel, ...pad }: PinPadModalProps) {
             hitSlop={12}
             disabled={pad.busy}
             accessibilityRole="button"
-            accessibilityLabel="Cancel"
+            accessibilityLabel={t('Cancel')}
           >
-            <Text style={{ color: palette.primary, fontWeight: '700', fontSize: 16 }}>Cancel</Text>
+            <Text style={{ color: palette.primary, fontWeight: '700', fontSize: 16 }}>{t('Cancel')}</Text>
           </Pressable>
         </View>
         <PinPad {...pad} />
@@ -168,6 +172,8 @@ const styles = StyleSheet.create({
   status: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
   error: { fontSize: 14, fontWeight: '600', textAlign: 'center' },
   grid: {
+    // Keypads keep 1-2-3 order in Arabic too.
+    ...Platform.select({ native: { direction: 'ltr' as const } }),
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',

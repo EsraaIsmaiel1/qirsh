@@ -27,6 +27,7 @@ export interface Profile {
   email: string;
   walletTag: string;
   preferredCurrency: 'EGP' | 'USD';
+  avatarUrl?: string;
 }
 
 export interface Wallet {

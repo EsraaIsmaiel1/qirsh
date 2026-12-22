@@ -1,4 +1,3 @@
-import { format } from 'date-fns';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
 import { Alert } from 'react-native';
@@ -12,6 +11,7 @@ import {
 import { getSecurityStatus, verifyPin, type PinResult } from '@/src/services/security-api';
 import { walletErrorMessage } from '@/src/services/wallet-api';
 import { useSessionStore } from '@/src/store/session-store';
+import { formatDate, t } from '@/src/i18n';
 
 export type PinAuthorization = {
   /** One-time token for the next payment (send_money / add_expense). */
@@ -28,7 +28,9 @@ type AuthorizeOptions = {
 };
 
 function lockedMessage(until: Date) {
-  return `Too many wrong attempts. Your PIN is locked until ${format(until, 'HH:mm')}.`;
+  return t('Too many wrong attempts. Your PIN is locked until {time}.', {
+    time: formatDate(until, 'HH:mm'),
+  });
 }
 
 /**
@@ -62,18 +64,23 @@ export function usePinGate() {
     (result: Exclude<PinResult, { ok: true }>): boolean => {
       if (result.error === 'pin_incorrect') {
         setError(
-          `Wrong PIN. ${result.attemptsLeft} ${result.attemptsLeft === 1 ? 'attempt' : 'attempts'} left.`
+          result.attemptsLeft === 1
+            ? t('Wrong PIN. 1 attempt left.')
+            : t('Wrong PIN. {count} attempts left.', { count: result.attemptsLeft })
         );
         return true;
       }
       if (result.error === 'pin_locked') {
-        Alert.alert('PIN locked', lockedMessage(result.lockedUntil));
+        Alert.alert(t('PIN locked'), lockedMessage(result.lockedUntil), [
+          { text: t('OK'), style: 'cancel' },
+          { text: t('Forgot PIN?'), onPress: () => router.push('/(app)/change-pin') },
+        ]);
         return false;
       }
-      Alert.alert('Set up your PIN', 'Please create a payment PIN first.');
+      Alert.alert(t('Set up your PIN'), t('Please create a payment PIN first.'));
       return false;
     },
-    []
+    [router]
   );
 
   const tryBiometric = useCallback(async (): Promise<PinAuthorization | 'fallback' | null> => {
@@ -85,7 +92,7 @@ export function usePinGate() {
       // Saved PIN is out of date (changed on another device). Turn biometrics off.
       await disableBiometric(userId);
       setCanUseBiometric(false);
-      setError('Your PIN changed. Enter it to continue; biometric unlock was turned off.');
+      setError(t('Your PIN changed. Enter it to continue; biometric unlock was turned off.'));
       return 'fallback';
     }
     if (!result.ok) handleFailure(result);
@@ -97,25 +104,25 @@ export function usePinGate() {
       const { allowBiometric = true } = options;
       setError(null);
       setLabels({
-        title: options.title ?? 'Enter your PIN',
-        subtitle: options.subtitle ?? 'Confirm this payment with your 6-digit PIN',
+        title: options.title ?? t('Enter your PIN'),
+        subtitle: options.subtitle ?? t('Confirm this payment with your 6-digit PIN'),
       });
 
       try {
         const status = await getSecurityStatus();
         if (!status.hasPin) {
           Alert.alert(
-            'Set up your payment PIN',
-            'For your security, payments need a 6-digit PIN. It only takes a moment.',
+            t('Set up your payment PIN'),
+            t('For your security, payments need a 6-digit PIN. It only takes a moment.'),
             [
-              { text: 'Not now', style: 'cancel' },
-              { text: 'Set PIN', onPress: () => router.push('/(app)/change-pin') },
+              { text: t('Not now'), style: 'cancel' },
+              { text: t('Set PIN'), onPress: () => router.push('/(app)/change-pin') },
             ]
           );
           return null;
         }
         if (status.lockedUntil) {
-          Alert.alert('PIN locked', lockedMessage(status.lockedUntil));
+          Alert.alert(t('PIN locked'), lockedMessage(status.lockedUntil));
           return null;
         }
 
@@ -127,7 +134,7 @@ export function usePinGate() {
           if (bio !== 'fallback') return bio;
         }
       } catch (e) {
-        Alert.alert('Something went wrong', walletErrorMessage(e));
+        Alert.alert(t('Something went wrong'), walletErrorMessage(e));
         return null;
       }
 

@@ -25,6 +25,9 @@
 - Send money by wallet ID or email, or to recent contacts. You see the balance after the transfer before confirming.
 - Every payment needs a **6-digit PIN**, or **fingerprint / Face ID** as a shortcut.
 - The balance and transactions update **live** when someone sends you money.
+- **Add money** by card or mobile wallet through Paymob; the wallet is credited only by Paymob's signed webhook.
+- Forgot your PIN? Reset it by re-entering your account password.
+- Download or share a PDF receipt for any transaction, and get an alert when money arrives.
 
 **Expenses and budgets**
 - Log expenses by category, paid from the wallet or in cash ("tracking only").
@@ -34,6 +37,7 @@
 - Money in, money out and net for the month, spending by category, and a 6-month trend.
 
 **Experience**
+- Full **Arabic** interface with right-to-left layout, switchable in the app.
 - Light and dark themes, one bilingual typeface (Readex Pro) for English and Arabic, and loading, empty and error states with retry and pull-to-refresh on every screen.
 
 ## Send money in a few taps
@@ -128,8 +132,8 @@ branding/                 Logos, app icons, fonts, brand colours
 **Requirements:** Node.js LTS, a [Supabase](https://supabase.com) project, and [Expo Go](https://expo.dev/go) or a development build.
 
 ```bash
-git clone https://github.com/EsraaIsmaiel1/pay-wallet.git
-cd pay-wallet
+git clone https://github.com/EsraaIsmaiel1/qirsh.git
+cd qirsh
 npm install
 ```
 
@@ -162,6 +166,14 @@ update wallets set balance_cents = 100000  -- EGP 1,000.00
 where user_id = (select id from auth.users where email = 'you@example.com');
 ```
 
+**Optional: Add money with Paymob.** Deploy the edge functions and set your Paymob test keys (Paymob dashboard → Developers). Until the keys are set, the app says adding money isn't available yet.
+
+```bash
+npx supabase functions deploy create-topup
+npx supabase functions deploy paymob-webhook --no-verify-jwt
+npx supabase secrets set PAYMOB_SECRET_KEY=... PAYMOB_PUBLIC_KEY=... PAYMOB_HMAC_SECRET=... PAYMOB_INTEGRATION_IDS=<card_id>,<wallet_id>
+```
+
 More detail on the database and its functions is in [`supabase/README.md`](supabase/README.md).
 
 ## Brand
@@ -175,11 +187,11 @@ Qirsh has its own identity: a lowercase **q** whose bowl is a coin, with the two
 - [x] Auth, wallet, transfers, expenses, budgets, analytics on Supabase
 - [x] Payment PIN, biometrics, one-time payment authorization, sending limits
 - [x] Brand identity, light and dark themes
-- [ ] Add money through a payment provider (card, Fawry, InstaPay)
-- [ ] Forgot password and PIN reset
-- [ ] Downloadable receipts and push notifications for money received
-- [ ] Full Arabic interface with right-to-left layout
-- [ ] Automated tests and CI
+- [x] Add money through a payment provider (Paymob: card and mobile wallets)
+- [x] Forgot password and PIN reset
+- [x] Downloadable receipts and notifications for money received
+- [x] Full Arabic interface with right-to-left layout
+- [x] Automated tests and CI
 
 ---
 

@@ -28,6 +28,7 @@ export default function AppLayout() {
       <Stack.Screen name="send" />
       <Stack.Screen name="receive" />
       <Stack.Screen name="add-expense" />
+      <Stack.Screen name="add-money" />
       <Stack.Screen name="transaction-detail/[id]" />
       <Stack.Screen name="change-pin" />
       <Stack.Screen name="edit-profile" />

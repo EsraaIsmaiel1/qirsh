@@ -24,6 +24,7 @@ import { LoadingState } from '@/src/components/wallet/States';
 import { supabase } from '@/src/services/supabase';
 import { authErrorMessage, useSession } from '@/src/store/session-store';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { t, useT } from '@/src/i18n';
 
 const MIN_PASSWORD = 8;
 
@@ -55,11 +56,13 @@ function linkParams(url: string): Record<string, string> {
 }
 
 function passwordProblem(password: string, confirm: string): string | null {
-  if (password.length < MIN_PASSWORD) return `Password must be at least ${MIN_PASSWORD} characters.`;
-  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-    return 'Password must contain at least one letter and one number.';
+  if (password.length < MIN_PASSWORD) {
+    return t('Password must be at least {count} characters.', { count: MIN_PASSWORD });
   }
-  if (password !== confirm) return 'Passwords do not match.';
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    return t('Password must contain at least one letter and one number.');
+  }
+  if (password !== confirm) return t('Passwords do not match.');
   return null;
 }
 
@@ -68,6 +71,7 @@ export default function ResetPasswordScreen() {
   const url = Linking.useURL();
   const { session, updatePassword } = useSession();
   const { palette } = useWalletTheme();
+  useT();
   const [link, setLink] = useState<LinkState>({ kind: 'checking' });
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -88,8 +92,8 @@ export default function ResetPasswordScreen() {
           kind: 'invalid',
           message:
             p.error_code === 'otp_expired'
-              ? 'This reset link has expired. Please request a new one.'
-              : p.error_description || 'This reset link is not valid.',
+              ? t('This reset link has expired. Please request a new one.')
+              : t('This reset link is not valid.'),
         });
         return;
       }
@@ -111,13 +115,13 @@ export default function ResetPasswordScreen() {
         } else {
           setLink({
             kind: 'invalid',
-            message: 'Open the reset link from your email on this device to continue.',
+            message: t('Open the reset link from your email on this device to continue.'),
           });
         }
       } catch {
         setLink({
           kind: 'invalid',
-          message: 'This reset link has expired or was already used. Please request a new one.',
+          message: t('This reset link has expired or was already used. Please request a new one.'),
         });
       }
     })();
@@ -146,18 +150,18 @@ export default function ResetPasswordScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-      <Header title="New password" showBack onBack={goToLogin} />
+      <Header title={t('New password')} showBack onBack={goToLogin} />
       {link.kind === 'checking' ? (
-        <LoadingState label="Checking your reset link…" />
+        <LoadingState label={t('Checking your reset link…')} />
       ) : link.kind === 'invalid' ? (
         <View style={styles.scroll}>
           <View style={[styles.iconWrap, { backgroundColor: palette.errorLight }]}>
             <DynamicIcon name="alert-circle" size={32} color={palette.error} />
           </View>
-          <Text style={[styles.h2, { color: palette.foreground }]}>Link not valid</Text>
+          <Text style={[styles.h2, { color: palette.foreground }]}>{t('Link not valid')}</Text>
           <Text style={[styles.muted, { color: palette.mutedForeground }]}>{link.message}</Text>
           <GradientButton
-            title="Request a new link"
+            title={t('Request a new link')}
             onPress={() => router.replace('/(auth)/forgot-password')}
           />
           <Text
@@ -165,7 +169,7 @@ export default function ResetPasswordScreen() {
             style={[styles.link, { color: palette.primary }]}
             accessibilityRole="button"
           >
-            Back to sign in
+            {t('Back to sign in')}
           </Text>
         </View>
       ) : (
@@ -177,18 +181,18 @@ export default function ResetPasswordScreen() {
             <View style={[styles.iconWrap, { backgroundColor: `${palette.primary}1f` }]}>
               <DynamicIcon name="lock" size={32} color={palette.primary} />
             </View>
-            <Text style={[styles.h2, { color: palette.foreground }]}>Choose a new password</Text>
+            <Text style={[styles.h2, { color: palette.foreground }]}>{t('Choose a new password')}</Text>
             <Text style={[styles.muted, { color: palette.mutedForeground }]}>
-              At least {MIN_PASSWORD} characters, with a letter and a number.
+              {t('At least {count} characters, with a letter and a number.', { count: MIN_PASSWORD })}
             </Text>
 
-            <Text style={[styles.label, { color: palette.foreground }]}>New password</Text>
+            <Text style={[styles.label, { color: palette.foreground }]}>{t('New password')}</Text>
             <View style={[styles.inputRow, { backgroundColor: palette.muted }]}>
               <DynamicIcon name="lock" size={20} color={palette.mutedForeground} />
               <TextInput
                 value={password}
                 onChangeText={setPassword}
-                placeholder="New password"
+                placeholder={t('New password')}
                 placeholderTextColor={palette.mutedForeground}
                 secureTextEntry={!showPassword}
                 autoComplete="new-password"
@@ -203,13 +207,13 @@ export default function ResetPasswordScreen() {
               </Pressable>
             </View>
 
-            <Text style={[styles.label, { color: palette.foreground }]}>Confirm password</Text>
+            <Text style={[styles.label, { color: palette.foreground }]}>{t('Confirm password')}</Text>
             <View style={[styles.inputRow, { backgroundColor: palette.muted }]}>
               <DynamicIcon name="lock" size={20} color={palette.mutedForeground} />
               <TextInput
                 value={confirm}
                 onChangeText={setConfirm}
-                placeholder="Repeat new password"
+                placeholder={t('Repeat new password')}
                 placeholderTextColor={palette.mutedForeground}
                 secureTextEntry={!showPassword}
                 autoComplete="new-password"
@@ -226,7 +230,7 @@ export default function ResetPasswordScreen() {
             ) : null}
 
             <GradientButton
-              title={loading ? 'Saving...' : 'Save new password'}
+              title={loading ? t('Saving...') : t('Save new password')}
               onPress={handleSave}
               loading={loading}
               disabled={!password || !confirm}

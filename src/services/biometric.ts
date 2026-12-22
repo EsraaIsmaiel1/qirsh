@@ -8,6 +8,7 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+import { t } from '@/src/i18n';
 
 const pinKey = (userId: string) => `qirsh_pin_${userId}`;
 
@@ -40,7 +41,7 @@ export async function isBiometricEnabled(userId: string): Promise<boolean> {
 async function authenticate(prompt: string): Promise<boolean> {
   const result = await LocalAuthentication.authenticateAsync({
     promptMessage: prompt,
-    cancelLabel: 'Use PIN',
+    cancelLabel: t('Use PIN'),
     disableDeviceFallback: true,
   });
   return result.success;
@@ -49,7 +50,7 @@ async function authenticate(prompt: string): Promise<boolean> {
 /** Asks for a biometric check, then saves the (already verified) PIN on this device. */
 export async function enableBiometric(userId: string, pin: string): Promise<boolean> {
   if (!(await isBiometricAvailable())) return false;
-  if (!(await authenticate('Confirm to enable biometric payments'))) return false;
+  if (!(await authenticate(t('Confirm to enable biometric payments')))) return false;
   await SecureStore.setItemAsync(pinKey(userId), pin, STORE_OPTIONS);
   return true;
 }
@@ -73,7 +74,7 @@ export async function disableBiometric(userId: string): Promise<void> {
 /** Returns the saved PIN after a successful biometric check, or null if cancelled/unavailable. */
 export async function unlockPinWithBiometric(userId: string): Promise<string | null> {
   if (!(await isBiometricEnabled(userId))) return null;
-  if (!(await authenticate('Confirm payment'))) return null;
+  if (!(await authenticate(t('Confirm payment')))) return null;
   try {
     return await SecureStore.getItemAsync(pinKey(userId), STORE_OPTIONS);
   } catch {

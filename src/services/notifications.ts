@@ -8,6 +8,7 @@
 import { Platform } from 'react-native';
 
 import { formatMoney } from '@/src/utils/money';
+import { t } from '@/src/i18n';
 
 type NotificationsModule = typeof import('expo-notifications');
 
@@ -70,8 +71,10 @@ export async function notifyMoneyReceived(input: {
     const amount = formatMoney(input.amountCents, input.currency);
     await Notifications.scheduleNotificationAsync({
       content: {
-        title: 'Money received',
-        body: input.from ? `${input.from} sent you ${amount}.` : `You received ${amount}.`,
+        title: t('Money received'),
+        body: input.from
+          ? t('{name} sent you {amount}.', { name: input.from, amount })
+          : t('You received {amount}.', { amount }),
       },
       trigger: Platform.OS === 'android' ? { channelId: 'money' } : null,
     });

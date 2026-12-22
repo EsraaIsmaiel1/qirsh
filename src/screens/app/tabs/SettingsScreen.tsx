@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -16,6 +17,7 @@ import {
   useTransactionCount,
   useWallet,
 } from '@/src/hooks/use-wallet-data';
+import { deleteMyAccount, walletErrorMessage } from '@/src/services/wallet-api';
 import {
   notificationsSupported,
   requestNotificationPermission,
@@ -28,14 +30,18 @@ import {
   isBiometricEnabled,
 } from '@/src/services/biometric';
 import { useSession } from '@/src/store/session-store';
-import { initials } from '@/src/utils/money';
+import { formatCents, initials } from '@/src/utils/money';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { useLanguageStore, useT } from '@/src/i18n';
 
 export default function SettingsScreen() {
   const router = useRouter();
   const { signOut, session } = useSession();
   const userId = session?.user.id ?? '';
   const { palette, scheme, toggleTheme } = useWalletTheme();
+  const t = useT();
+  const lang = useLanguageStore((s) => s.lang);
+  const setLang = useLanguageStore((s) => s.setLang);
   const { notificationsEnabled } = usePrefs();
   const updatePrefs = usePrefsStore((s) => s.update);
   const [biometric, setBiometric] = useState(false);
@@ -73,14 +79,14 @@ export default function SettingsScreen() {
     }
     if (!bioAvailable) {
       Alert.alert(
-        'Not available',
-        'Set up a fingerprint or Face ID in your phone settings first, then try again.'
+        t('Not available'),
+        t('Set up a fingerprint or Face ID in your phone settings first, then try again.')
       );
       return;
     }
     const auth = await authorize({
-      title: 'Enter your PIN',
-      subtitle: 'Confirm your PIN to turn on fingerprint / Face ID for payments',
+      title: t('Enter your PIN'),
+      subtitle: t('Confirm your PIN to turn on fingerprint / Face ID for payments'),
       allowBiometric: false,
     });
     if (!auth?.pin) return;
@@ -93,17 +99,50 @@ export default function SettingsScreen() {
       return;
     }
     if (!notificationsSupported()) {
-      Alert.alert('Not available', 'Money received alerts work in the Qirsh app on your phone.');
+      Alert.alert(t('Not available'), t('Money received alerts work in the Qirsh app on your phone.'));
       return;
     }
     if (!(await requestNotificationPermission())) {
       Alert.alert(
-        'Notifications are off',
-        'Allow notifications for Qirsh in your phone settings to get alerts when you receive money.'
+        t('Notifications are off'),
+        t(
+          'Allow notifications for Qirsh in your phone settings to get alerts when you receive money.'
+        )
       );
       return;
     }
     await updatePrefs({ notificationsEnabled: true });
+  };
+
+  const toggleLanguage = async () => {
+    if (await setLang(lang === 'ar' ? 'en' : 'ar')) {
+      Alert.alert(t('Restart needed'), t('Close and reopen Qirsh to finish switching the layout.'));
+    }
+  };
+
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const balanceCents = wallet.data?.balanceCents ?? 0;
+
+  const handleDeleteAccount = async () => {
+    setDeleteError(null);
+    const auth = await authorize({
+      title: t('Delete account'),
+      subtitle: t('Enter your PIN to permanently delete your Qirsh account'),
+      allowBiometric: false,
+    });
+    if (!auth) return;
+    setDeleting(true);
+    try {
+      await deleteMyAccount(userId, auth.token);
+      await disableBiometric(userId);
+      await signOut();
+      router.replace('/(auth)/login');
+    } catch (e) {
+      setDeleteError(walletErrorMessage(e));
+      setDeleting(false);
+    }
   };
 
   const handleLogout = async () => {
@@ -113,16 +152,19 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-      <Header title="Settings" />
+      <Header title={t('Settings')} />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <Pressable
             onPress={() => router.push('/(app)/edit-profile')}
             style={styles.profileRow}
             accessibilityRole="button"
-            accessibilityLabel="Edit profile"
+            accessibilityLabel={t('Edit profile')}
           >
-            <LinearAvatar text={initials(profile.data?.fullName || profile.data?.email)} />
+            <LinearAvatar
+              text={initials(profile.data?.fullName || profile.data?.email)}
+              url={profile.data?.avatarUrl}
+            />
             <View style={styles.profileText}>
               <Text style={[styles.profileName, { color: palette.foreground }]} numberOfLines={1}>
                 {profile.data?.fullName || '—'}
@@ -144,59 +186,69 @@ export default function SettingsScreen() {
                 {txCount.data ?? '—'}
               </Text>
               <Text style={[styles.statLabel, { color: palette.mutedForeground }]}>
-                Transactions
+                {t('Transactions')}
               </Text>
             </View>
             <View style={styles.stat}>
               <Text style={[styles.statNum, { color: palette.success }]}>
                 {contacts.data?.length ?? '—'}
               </Text>
-              <Text style={[styles.statLabel, { color: palette.mutedForeground }]}>Contacts</Text>
+              <Text style={[styles.statLabel, { color: palette.mutedForeground }]}>
+                {t('Contacts')}
+              </Text>
             </View>
           </View>
         </View>
 
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <Text style={[styles.sectionTitle, { color: palette.foreground }]}>Preferences</Text>
+          <Text style={[styles.sectionTitle, { color: palette.foreground }]}>{t('Preferences')}</Text>
 
           <SettingsRow
             palette={palette}
             icon={scheme === 'dark' ? 'moon' : 'sun'}
-            title="Theme"
-            subtitle={`${scheme} mode`}
+            title={t('Theme')}
+            subtitle={scheme === 'dark' ? t('Dark mode') : t('Light mode')}
             onPress={toggleTheme}
           />
           <SettingsRow
             palette={palette}
             icon="tag"
-            title="Budgets & categories"
-            subtitle="Set spending limits and add your own categories"
+            title={t('Budgets & categories')}
+            subtitle={t('Set spending limits and add your own categories')}
             onPress={() => router.push('/(app)/budgets')}
           />
           <SettingsRow
             palette={palette}
             icon="users"
-            title="Contacts"
-            subtitle="Save, rename or remove people you pay"
+            title={t('Contacts')}
+            subtitle={t('Save, rename or remove people you pay')}
             onPress={() => router.push('/(app)/contacts')}
           />
           <SettingsRow
             palette={palette}
             icon="globe"
-            title="Wallet currency"
+            title={t('Language')}
+            // Each language's own name, so it can be found whichever language is showing.
+            subtitle={lang === 'ar' ? 'العربية' : 'English'}
+            onPress={toggleLanguage}
+          />
+          <SettingsRow
+            palette={palette}
+            icon="cash"
+            title={t('Wallet currency')}
             subtitle={wallet.data?.currency ?? '—'}
             showChevron={false}
           />
           <SettingsToggleRow
             palette={palette}
             icon="bell"
-            title="Money received alerts"
+            title={t('Money received alerts')}
             subtitle={
               !notificationsSupported()
-                ? 'Not available on web'
+                ? t('Not available on web')
                 : notificationsEnabled
-                  ? 'Notify me while the app is open'
-                  : 'Off'
+                  ? t('Notify me while the app is open')
+                  : t('Off')
             }
             value={notificationsEnabled && notificationsSupported()}
             onToggle={toggleNotifications}
@@ -204,17 +256,17 @@ export default function SettingsScreen() {
         </View>
 
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <Text style={[styles.sectionTitle, { color: palette.foreground }]}>Security</Text>
+          <Text style={[styles.sectionTitle, { color: palette.foreground }]}>{t('Security')}</Text>
           <SettingsToggleRow
             palette={palette}
             icon="shield"
-            title="Fingerprint / Face ID"
+            title={t('Fingerprint / Face ID')}
             subtitle={
               biometric
-                ? 'Used to confirm payments'
+                ? t('Used to confirm payments')
                 : bioAvailable
-                  ? 'Off'
-                  : 'Not set up on this device'
+                  ? t('Off')
+                  : t('Not set up on this device')
             }
             value={biometric}
             onToggle={toggleBiometric}
@@ -222,9 +274,9 @@ export default function SettingsScreen() {
           <SettingsRow
             palette={palette}
             icon="lock"
-            title={hasPin ? 'Change PIN' : 'Set Payment PIN'}
+            title={hasPin ? t('Change PIN') : t('Set Payment PIN')}
             subtitle={
-              hasPin ? 'Update your 6-digit payment PIN' : 'Required before you can send money'
+              hasPin ? t('Update your 6-digit payment PIN') : t('Required before you can send money')
             }
             onPress={() => router.push('/(app)/change-pin')}
             showChevron
@@ -238,14 +290,98 @@ export default function SettingsScreen() {
           accessibilityRole="button"
         >
           <DynamicIcon name="logout" size={20} color={palette.error} />
-          <Text style={[styles.logoutText, { color: palette.error }]}>Logout</Text>
+          <Text style={[styles.logoutText, { color: palette.error }]}>{t('Logout')}</Text>
         </Pressable>
+
+        {deleteOpen ? (
+          <View
+            style={[styles.card, { backgroundColor: palette.card, borderColor: palette.error }]}
+          >
+            <Text style={[styles.sectionTitle, { color: palette.error }]}>
+              {t('Delete account')}
+            </Text>
+            <Text style={[styles.deleteText, { color: palette.mutedForeground }]}>
+              {t(
+                'This permanently deletes your wallet, transaction history, budgets, categories and contacts. It cannot be undone. People you paid keep their own records of those payments.'
+              )}
+            </Text>
+            {balanceCents !== 0 ? (
+              <Text style={[styles.deleteText, { color: palette.error }]}>
+                {t('Your wallet still has {amount}. Send or spend it first.', {
+                  amount: `${wallet.data?.currency ?? 'EGP'} ${formatCents(balanceCents)}`,
+                })}
+              </Text>
+            ) : null}
+            {!hasPin ? (
+              <Text style={[styles.deleteText, { color: palette.error }]}>
+                {t('Set a payment PIN first. It confirms that it is really you.')}
+              </Text>
+            ) : null}
+            {deleteError ? (
+              <Text style={[styles.deleteText, { color: palette.error }]} accessibilityRole="alert">
+                {deleteError}
+              </Text>
+            ) : null}
+            <View style={styles.deleteActions}>
+              <Pressable
+                onPress={() => {
+                  setDeleteOpen(false);
+                  setDeleteError(null);
+                }}
+                style={[styles.deleteBtn, { backgroundColor: palette.muted }]}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.logoutText, { color: palette.foreground }]}>{t('Cancel')}</Text>
+              </Pressable>
+              {hasPin ? (
+                <Pressable
+                  onPress={handleDeleteAccount}
+                  disabled={deleting || balanceCents !== 0 || !wallet.data}
+                  style={[
+                    styles.deleteBtn,
+                    styles.deleteGrow,
+                    {
+                      backgroundColor: palette.error,
+                      opacity: deleting || balanceCents !== 0 || !wallet.data ? 0.5 : 1,
+                    },
+                  ]}
+                  accessibilityRole="button"
+                >
+                  <Text style={[styles.logoutText, { color: '#fff' }]}>
+                    {deleting ? t('Deleting...') : t('Delete my account')}
+                  </Text>
+                </Pressable>
+              ) : (
+                <Pressable
+                  onPress={() => router.push('/(app)/change-pin')}
+                  style={[styles.deleteBtn, styles.deleteGrow, { backgroundColor: palette.primary }]}
+                  accessibilityRole="button"
+                >
+                  <Text style={[styles.logoutText, { color: palette.primaryForeground }]}>
+                    {t('Set PIN')}
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+        ) : (
+          <Pressable
+            onPress={() => setDeleteOpen(true)}
+            style={styles.deleteLink}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.deleteLinkText, { color: palette.mutedForeground }]}>
+              {t('Delete account')}
+            </Text>
+          </Pressable>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function LinearAvatar({ text }: { text: string }) {
+function LinearAvatar({ text, url }: { text: string; url?: string }) {
+  if (url) return <Image source={{ uri: url }} style={styles.avatar} contentFit="cover" />;
   return (
     <LinearGradient
       colors={['#13877B', '#0B5F57']}
@@ -419,4 +555,16 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   logoutText: { fontSize: 16, fontWeight: '700' },
+  deleteText: { fontSize: 14, lineHeight: 20, marginBottom: 10, paddingHorizontal: 4 },
+  deleteActions: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  deleteBtn: {
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deleteGrow: { flex: 1 },
+  deleteLink: { alignItems: 'center', paddingVertical: 14 },
+  deleteLinkText: { fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
 });

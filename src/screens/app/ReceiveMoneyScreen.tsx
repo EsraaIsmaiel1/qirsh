@@ -12,11 +12,13 @@ import { ErrorState, LoadingState } from '@/src/components/wallet/States';
 import { useProfile } from '@/src/hooks/use-wallet-data';
 import { walletErrorMessage } from '@/src/services/wallet-api';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { useT } from '@/src/i18n';
 
 
 export default function ReceiveMoneyScreen() {
   const router = useRouter();
   const { palette } = useWalletTheme();
+  const t = useT();
   const [copied, setCopied] = useState(false);
   const profile = useProfile();
   const walletTag = profile.data?.walletTag ?? '';
@@ -33,7 +35,7 @@ export default function ReceiveMoneyScreen() {
   const handleShare = async () => {
     try {
       await Share.share({
-        message: `Send money to my Qirsh wallet: ${WALLET_ADDRESS}\n${qrValue}`,
+        message: `${t('Send money to my Qirsh wallet: {address}', { address: WALLET_ADDRESS })}\n${qrValue}`,
         title: 'Qirsh',
       });
     } catch {
@@ -44,7 +46,7 @@ export default function ReceiveMoneyScreen() {
   if (!walletTag) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-        <Header title="Receive Money" showBack onBack={() => router.back()} />
+        <Header title={t('Receive Money')} showBack onBack={() => router.back()} />
         {profile.isError ? (
           <ErrorState message={walletErrorMessage(profile.error)} onRetry={() => profile.refetch()} />
         ) : (
@@ -56,7 +58,7 @@ export default function ReceiveMoneyScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-      <Header title="Receive Money" showBack onBack={() => router.back()} />
+      <Header title={t('Receive Money')} showBack onBack={() => router.back()} />
       <View style={styles.body}>
         <View
           style={[styles.qrCard, { backgroundColor: palette.card, borderColor: palette.border }]}
@@ -65,7 +67,7 @@ export default function ReceiveMoneyScreen() {
             <QRCode value={qrValue} size={200} backgroundColor="#fff" color="#111" />
           </View>
           <Text style={[styles.qrHint, { color: palette.mutedForeground }]}>
-            Scan this QR code to send money to your wallet
+            {t('Scan this QR code to send money to your wallet')}
           </Text>
         </View>
 
@@ -73,7 +75,7 @@ export default function ReceiveMoneyScreen() {
           style={[styles.addrCard, { backgroundColor: palette.card, borderColor: palette.border }]}
         >
           <Text style={[styles.addrLabel, { color: palette.mutedForeground }]}>
-            Your Wallet Address
+            {t('Your Wallet Address')}
           </Text>
           <View style={styles.addrRow}>
             <Text
@@ -87,13 +89,13 @@ export default function ReceiveMoneyScreen() {
               onPress={handleCopy}
               style={[styles.copyBtn, { backgroundColor: `${palette.primary}22` }]}
               accessibilityRole="button"
-              accessibilityLabel="Copy address"
+              accessibilityLabel={t('Copy address')}
             >
               <DynamicIcon name="copy" size={18} color={palette.primary} />
             </Pressable>
           </View>
           {copied ? (
-            <Text style={[styles.copied, { color: palette.success }]}>Copied to clipboard!</Text>
+            <Text style={[styles.copied, { color: palette.success }]}>{t('Copied to clipboard!')}</Text>
           ) : null}
         </View>
 
@@ -103,7 +105,7 @@ export default function ReceiveMoneyScreen() {
           accessibilityRole="button"
         >
           <DynamicIcon name="share" size={20} color={palette.foreground} />
-          <Text style={[styles.shareText, { color: palette.foreground }]}>Share QR Code</Text>
+          <Text style={[styles.shareText, { color: palette.foreground }]}>{t('Share QR Code')}</Text>
         </Pressable>
 
         <View
@@ -113,8 +115,9 @@ export default function ReceiveMoneyScreen() {
           ]}
         >
           <Text style={[styles.infoText, { color: palette.mutedForeground }]}>
-            Your QR code and wallet address are safe to share. Anyone can use them to send you money
-            instantly.
+            {t(
+              'Your QR code and wallet address are safe to share. Anyone can use them to send you money instantly.'
+            )}
           </Text>
         </View>
       </View>

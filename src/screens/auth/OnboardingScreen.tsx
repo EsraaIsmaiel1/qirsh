@@ -8,30 +8,34 @@ import { QirshMark } from '@/src/components/brand/QirshMark';
 import { DynamicIcon } from '@/src/components/wallet/DynamicIcon';
 import { GradientButton } from '@/src/components/wallet/GradientButton';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { LanguageToggle } from '@/src/components/LanguageToggle';
+import { t, useT } from '@/src/i18n';
 
 const STEPS = [
   {
     id: 1,
     icon: 'wallet' as const,
-    title: 'Welcome to Qirsh',
-    description:
-      'Securely store and manage your money in one place. Send and receive payments instantly.',
+    title: () => t('Welcome to Qirsh'),
+    description: () =>
+      t('Securely store and manage your money in one place. Send and receive payments instantly.'),
     gradient: ['#0B5F57', '#0B5F57'] as const,
   },
   {
     id: 2,
     icon: 'trending-up' as const,
-    title: 'Track Expenses',
-    description:
-      'Monitor your spending with detailed analytics and insights. Set budgets for different categories.',
+    title: () => t('Track Expenses'),
+    description: () =>
+      t(
+        'Monitor your spending with detailed analytics and insights. Set budgets for different categories.'
+      ),
     gradient: ['#13877B', '#13877B'] as const,
   },
   {
     id: 3,
     icon: 'shield' as const,
-    title: 'Secure & Safe',
-    description:
-      'Bank-level security with biometric authentication. Your data is encrypted and protected.',
+    title: () => t('Secure & Safe'),
+    description: () =>
+      t('Bank-level security with biometric authentication. Your data is encrypted and protected.'),
     gradient: ['#062E2A', '#062E2A'] as const,
   },
 ];
@@ -39,6 +43,7 @@ const STEPS = [
 export default function OnboardingScreen() {
   const router = useRouter();
   const { palette } = useWalletTheme();
+  useT();
   const [currentStep, setCurrentStep] = useState(0);
 
   const step = STEPS[currentStep];
@@ -59,8 +64,9 @@ export default function OnboardingScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
       <View style={styles.skipRow}>
+        <LanguageToggle color={palette.primary} />
         <Pressable onPress={handleSkip} hitSlop={8}>
-          <Text style={[styles.skip, { color: palette.mutedForeground }]}>Skip</Text>
+          <Text style={[styles.skip, { color: palette.mutedForeground }]}>{t('Skip')}</Text>
         </Pressable>
       </View>
 
@@ -81,8 +87,8 @@ export default function OnboardingScreen() {
             <DynamicIcon name={step.icon} size={56} color="#fff" />
           )}
         </View>
-        <Text style={[styles.title, { color: palette.foreground }]}>{step.title}</Text>
-        <Text style={[styles.desc, { color: palette.mutedForeground }]}>{step.description}</Text>
+        <Text style={[styles.title, { color: palette.foreground }]}>{step.title()}</Text>
+        <Text style={[styles.desc, { color: palette.mutedForeground }]}>{step.description()}</Text>
         <View style={styles.dots}>
           {STEPS.map((_, i) => (
             <View
@@ -101,7 +107,7 @@ export default function OnboardingScreen() {
 
       <View style={styles.footer}>
         <GradientButton
-          title={isLast ? 'Get Started' : 'Next'}
+          title={isLast ? t('Get Started') : t('Next')}
           onPress={handleNext}
           style={styles.cta}
         />
@@ -112,7 +118,12 @@ export default function OnboardingScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  skipRow: { alignItems: 'flex-end', paddingHorizontal: 17, paddingTop: 8 },
+  skipRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 17,
+    paddingTop: 8,
+  },
   skip: { fontSize: 14, fontWeight: '700' },
   center: {
     flex: 1,

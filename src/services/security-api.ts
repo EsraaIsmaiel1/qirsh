@@ -1,6 +1,7 @@
 /** Payment PIN calls. The PIN is hashed and checked on the server (see supabase/migrations). */
 import { supabase } from './supabase';
-import { WalletApiError, walletErrorMessage } from './wallet-api';
+import { toWalletError } from './wallet-api';
+import { t } from '@/src/i18n';
 
 export type SecurityStatus = { hasPin: boolean; lockedUntil: Date | null };
 
@@ -14,10 +15,10 @@ export const PIN_LENGTH = 6;
 
 /** Same rules as public.pin_is_weak() on the server. */
 export function pinWeaknessReason(pin: string): string | null {
-  if (!/^\d{6}$/.test(pin)) return 'PIN must be 6 digits.';
-  if (/^(\d)\1{5}$/.test(pin)) return "Don't use the same digit six times.";
+  if (!/^\d{6}$/.test(pin)) return t('PIN must be 6 digits.');
+  if (/^(\d)\1{5}$/.test(pin)) return t("Don't use the same digit six times.");
   if ('01234567890'.includes(pin) || '09876543210'.includes(pin)) {
-    return "Don't use a simple sequence like 123456.";
+    return t("Don't use a simple sequence like 123456.");
   }
   return null;
 }
@@ -42,10 +43,7 @@ function parse(raw: RawPinResult): PinResult {
 }
 
 function fail(error: { message: string }): never {
-  if (error.message.includes('pin_too_weak')) {
-    throw new WalletApiError('That PIN is too easy to guess. Choose another one.', 'pin_too_weak');
-  }
-  throw new WalletApiError(walletErrorMessage(new Error(error.message)));
+  throw toWalletError(new Error(error.message));
 }
 
 export async function getSecurityStatus(): Promise<SecurityStatus> {
@@ -65,6 +63,15 @@ export async function setPin(newPin: string, currentPin?: string): Promise<PinRe
   });
   if (error) fail(error);
   return parse(data as RawPinResult);
+}
+
+/**
+ * Forgot PIN. Call right after signing in again with the password: the server
+ * only accepts it within 5 minutes of a password sign-in. Also clears a PIN lock.
+ */
+export async function resetPin(newPin: string): Promise<void> {
+  const { error } = await supabase.rpc('reset_pin', { p_new_pin: newPin });
+  if (error) fail(error);
 }
 
 /** On success, `token` authorizes exactly one payment within 2 minutes. */

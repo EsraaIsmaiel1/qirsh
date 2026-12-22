@@ -12,10 +12,12 @@ import {
   listContacts,
   listExpenseCategories,
   listTransactions,
+  removeAvatar,
   removeBudget,
   sendMoney,
   setBudget,
   updateProfileName,
+  uploadAvatar,
   type TransactionFilter,
   createCategory,
   deleteCategory,
@@ -163,6 +165,24 @@ export function useUpdateProfileName() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (fullName: string) => updateProfileName(uid, fullName),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: walletKeys.profile(uid) }),
+  });
+}
+
+export function useUploadAvatar() {
+  const uid = useUserId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (photo: { uri: string; mimeType?: string | null }) => uploadAvatar(uid, photo),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: walletKeys.profile(uid) }),
+  });
+}
+
+export function useRemoveAvatar() {
+  const uid = useUserId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => removeAvatar(uid),
     onSettled: () => queryClient.invalidateQueries({ queryKey: walletKeys.profile(uid) }),
   });
 }

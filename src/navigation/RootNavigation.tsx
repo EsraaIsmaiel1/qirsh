@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 import 'react-native-reanimated';
 
 import { FONT } from '@/src/components/ui/Text';
+import { useLanguageStore } from '@/src/i18n';
 import { queryClient } from '@/src/services/query-client';
 import { SessionProvider } from '@/src/store/session-store';
 import { useWalletTheme, WalletThemeProvider } from '@/src/store/wallet-theme-store';
@@ -24,17 +25,25 @@ export const unstable_settings = {
 
 function NativeSplashSync({ fontsReady }: { fontsReady: boolean }) {
   const { isReady: themeReady } = useWalletTheme();
+  const langReady = useLanguageStore((s) => s.isReady);
+  const loadLang = useLanguageStore((s) => s.load);
 
   useEffect(() => {
-    if (!themeReady || !fontsReady) return;
+    void loadLang();
+  }, [loadLang]);
+
+  useEffect(() => {
+    if (!themeReady || !fontsReady || !langReady) return;
     void SplashScreen.hideAsync();
-  }, [themeReady, fontsReady]);
+  }, [themeReady, fontsReady, langReady]);
 
   return null;
 }
 
 function RootNavigation() {
   const { navigationTheme, scheme } = useWalletTheme();
+  const lang = useLanguageStore((s) => s.lang);
+  const langReady = useLanguageStore((s) => s.isReady);
   // Readex Pro, the Qirsh brand font. If loading fails the app falls back to the system font.
   const [fontsLoaded, fontError] = useFonts({
     [FONT.regular]: require('../../assets/fonts/ReadexPro-Regular.ttf'),
@@ -46,11 +55,15 @@ function RootNavigation() {
   return (
     <NavThemeProvider value={navigationTheme}>
       <NativeSplashSync fontsReady={fontsLoaded || !!fontError} />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="(auth)" />
-        <Stack.Screen name="(app)" />
-      </Stack>
+      {/* React Compiler caches t() output, so a language switch remounts the screens.
+          Wait for the saved language so startup doesn't remount and drop a deep link. */}
+      {langReady && (
+        <Stack key={lang} screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="(auth)" />
+          <Stack.Screen name="(app)" />
+        </Stack>
+      )}
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
     </NavThemeProvider>
   );
