@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { showAlert } from '@/src/components/AppAlert';
 import { Text } from '@/src/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -79,7 +80,7 @@ export default function SettingsScreen() {
       return;
     }
     if (!bioAvailable) {
-      Alert.alert(
+      showAlert(
         t('Not available'),
         t('Set up a fingerprint or Face ID in your phone settings first, then try again.')
       );
@@ -100,11 +101,11 @@ export default function SettingsScreen() {
       return;
     }
     if (!notificationsSupported()) {
-      Alert.alert(t('Not available'), t('Money received alerts work in the Qirsh app on your phone.'));
+      showAlert(t('Not available'), t('Money received alerts work in the Qirsh app on your phone.'));
       return;
     }
     if (!(await requestNotificationPermission())) {
-      Alert.alert(
+      showAlert(
         t('Notifications are off'),
         t(
           'Allow notifications for Qirsh in your phone settings to get alerts when you receive money.'
@@ -117,7 +118,7 @@ export default function SettingsScreen() {
 
   const toggleLanguage = async () => {
     if (await setLang(lang === 'ar' ? 'en' : 'ar')) {
-      Alert.alert(t('Restart needed'), t('Close and reopen Qirsh to finish switching the layout.'));
+      showAlert(t('Restart needed'), t('Close and reopen Qirsh to finish switching the layout.'));
     }
   };
 
@@ -152,7 +153,7 @@ export default function SettingsScreen() {
   };
 
   const signOutOthers = () => {
-    Alert.alert(
+    showAlert(
       t('Sign out other devices?'),
       t('Every other phone or browser signed in to your account will be signed out. This one stays signed in.'),
       [
@@ -162,8 +163,8 @@ export default function SettingsScreen() {
           style: 'destructive',
           onPress: async () => {
             const { error } = await supabase.auth.signOut({ scope: 'others' });
-            if (error) Alert.alert(t('Something went wrong'), authErrorMessage(error));
-            else Alert.alert(t('Done'), t('Your other devices have been signed out.'));
+            if (error) showAlert(t('Something went wrong'), authErrorMessage(error));
+            else showAlert(t('Done'), t('Your other devices have been signed out.'));
           },
         },
       ]

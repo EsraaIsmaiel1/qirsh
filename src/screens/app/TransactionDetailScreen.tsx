@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { showAlert } from '@/src/components/AppAlert';
 import { Text } from '@/src/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -30,7 +31,7 @@ export default function TransactionDetailScreen() {
     try {
       await action();
     } catch (e) {
-      Alert.alert(
+      showAlert(
         t("Couldn't create receipt"),
         e instanceof Error && e.message ? e.message : t('Please try again.')
       );

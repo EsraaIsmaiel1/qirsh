@@ -2,9 +2,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import { AuthError } from '@supabase/supabase-js';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { showAlert } from '@/src/components/AppAlert';
 import { Text, TextInput } from '@/src/components/ui/Text';
 import { DynamicIcon } from '@/src/components/wallet/DynamicIcon';
 import { GradientButton } from '@/src/components/wallet/GradientButton';
@@ -121,7 +122,7 @@ export default function ChangePinScreen() {
       if (result.ok) {
         await updateStoredPin(userId, pin);
         await queryClient.invalidateQueries({ queryKey: walletKeys.security(userId) });
-        Alert.alert(
+        showAlert(
           resetting ? t('PIN reset') : hasPin ? t('PIN changed') : t('PIN created'),
           hasPin
             ? t('Use your new PIN for your next payment.')
@@ -140,7 +141,7 @@ export default function ChangePinScreen() {
             : t('Current PIN is wrong. {count} attempts left.', { count: result.attemptsLeft })
         );
       } else if (result.error === 'pin_locked') {
-        Alert.alert(
+        showAlert(
           t('PIN locked'),
           t('Too many wrong attempts. Try again after {time}.', {
             time: formatDate(result.lockedUntil, 'HH:mm'),

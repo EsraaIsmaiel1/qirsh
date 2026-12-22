@@ -101,13 +101,14 @@ type TransactionRow = {
   status: TransactionStatus;
   affects_balance: boolean;
   balance_after_cents: number | null;
+  transfer_group: string | null;
   created_at: string;
   category: { name: string; icon: string } | null;
 };
 
 const TRANSACTION_COLUMNS =
   'id, type, direction, amount_cents, currency, counterparty_name, note, status, ' +
-  'affects_balance, balance_after_cents, created_at, category:categories(name, icon)';
+  'affects_balance, balance_after_cents, transfer_group, created_at, category:categories(name, icon)';
 
 /** The built-in categories are stored in English; users' own categories are shown as typed. */
 export function categoryLabel(name: string): string {
@@ -140,8 +141,15 @@ export function categoryLabel(name: string): string {
 }
 
 function mapTransaction(r: TransactionRow): Transaction {
-  const fallbackName =
-    r.type === 'transfer' ? t('Transfer') : r.type === 'income' ? t('Income') : t('Expense');
+  // Every transfer between people has a transfer_group; reverse_topup() writes none.
+  const topupRefund = r.type === 'transfer' && r.transfer_group == null;
+  const fallbackName = topupRefund
+    ? t('Top-up refunded')
+    : r.type === 'transfer'
+      ? t('Transfer')
+      : r.type === 'income'
+        ? t('Income')
+        : t('Expense');
   const fallbackIcon =
     r.type === 'transfer' ? 'arrow-right-left' : r.type === 'income' ? 'plus' : 'tag';
   const counterparty = r.counterparty_name?.trim() || undefined;
@@ -161,6 +169,7 @@ function mapTransaction(r: TransactionRow): Transaction {
     note: r.note ?? undefined,
     affectsBalance: r.affects_balance,
     balanceAfterCents: r.balance_after_cents == null ? undefined : Number(r.balance_after_cents),
+    topupRefund,
   };
 }
 
@@ -206,20 +215,31 @@ export async function getWallet(userId: string): Promise<Wallet> {
 
 export type TransactionFilter = 'all' | 'income' | 'expense' | 'transfer';
 
+/** Supabase returns at most this many rows per request (max_rows in supabase/config.toml). */
+const PAGE_SIZE = 1000;
+
+/** Newest first. Limits above PAGE_SIZE are read in several requests. */
 export async function listTransactions(
   userId: string,
   { filter = 'all', limit = 50 }: { filter?: TransactionFilter; limit?: number } = {}
 ): Promise<Transaction[]> {
-  let query = supabase
-    .from('transactions')
-    .select(TRANSACTION_COLUMNS)
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(limit);
-  if (filter !== 'all') query = query.eq('type', filter);
+  const all: TransactionRow[] = [];
+  while (all.length < limit) {
+    const size = Math.min(PAGE_SIZE, limit - all.length);
+    let query = supabase
+      .from('transactions')
+      .select(TRANSACTION_COLUMNS)
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .order('id') // keeps pages from overlapping when two rows share a time
+      .range(all.length, all.length + size - 1);
+    if (filter !== 'all') query = query.eq('type', filter);
 
-  const rows = check(await query) as unknown as TransactionRow[];
-  return rows.map(mapTransaction);
+    const rows = check(await query) as unknown as TransactionRow[];
+    all.push(...rows);
+    if (rows.length < size) break;
+  }
+  return all.map(mapTransaction);
 }
 
 export async function getTransaction(id: string): Promise<Transaction | null> {

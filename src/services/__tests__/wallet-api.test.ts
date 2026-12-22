@@ -1,5 +1,6 @@
 import { supabase } from '../supabase';
 import {
+  listTransactions,
   normalizeNickname,
   topupState,
   type Topup,
@@ -11,7 +12,9 @@ import {
 
 // Jest hoists this above the imports. The real client needs env vars and AsyncStorage;
 // these tests never hit the network.
-jest.mock('../supabase', () => ({ supabase: { storage: { from: jest.fn() } } }));
+jest.mock('../supabase', () => ({
+  supabase: { from: jest.fn(), storage: { from: jest.fn() } },
+}));
 
 describe('validateCategoryName', () => {
   const existing = ['Dining', 'Transport'];
@@ -87,6 +90,70 @@ describe('uploadAvatar', () => {
       uploadAvatar('user-1', { uri: 'file:///photo.gif', mimeType: 'image/gif' })
     ).rejects.toThrow('Please choose a JPEG, PNG or WebP photo.');
     expect(supabase.storage.from).not.toHaveBeenCalled();
+  });
+});
+
+describe('listTransactions', () => {
+  /** A fake transactions table with `total` rows, returning the range each query asks for. */
+  function fakeTable(total: number, row: object = {}) {
+    const ranges: [number, number][] = [];
+    (supabase.from as jest.Mock).mockImplementation(() => {
+      let range: [number, number] = [0, 0];
+      const query = {
+        select: () => query,
+        eq: () => query,
+        order: () => query,
+        range: (from: number, to: number) => {
+          range = [from, to];
+          ranges.push(range);
+          return query;
+        },
+        then: (resolve: (res: object) => void) => {
+          const count = Math.max(Math.min(range[1] + 1, total) - range[0], 0);
+          const data = Array.from({ length: count }, (_, i) => ({
+            id: `tx-${range[0] + i}`,
+            type: 'transfer',
+            direction: 'out',
+            amount_cents: 100,
+            transfer_group: 'group',
+            ...row,
+          }));
+          resolve({ data, error: null });
+        },
+      };
+      return query;
+    });
+    return ranges;
+  }
+
+  it('keeps reading past the 1000-row page so search covers older history', async () => {
+    const ranges = fakeTable(2500);
+    const list = await listTransactions('u', { limit: 10000 });
+    expect(new Set(list.map((tx) => tx.id)).size).toBe(2500);
+    expect(ranges).toEqual([
+      [0, 999],
+      [1000, 1999],
+      [2000, 2999],
+    ]);
+  });
+
+  it('stops at the limit', async () => {
+    const ranges = fakeTable(2500);
+    expect(await listTransactions('u', { limit: 100 })).toHaveLength(100);
+    expect(ranges).toEqual([[0, 99]]);
+  });
+
+  it('tells a refunded top-up from money sent to a person', async () => {
+    fakeTable(1);
+    expect((await listTransactions('u'))[0]).toMatchObject({
+      topupRefund: false,
+      category: 'Transfer',
+    });
+    fakeTable(1, { transfer_group: null });
+    expect((await listTransactions('u'))[0]).toMatchObject({
+      topupRefund: true,
+      category: 'Top-up refunded',
+    });
   });
 });
 

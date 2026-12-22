@@ -19,6 +19,8 @@ export interface Transaction {
   /** false when the row was only logged for tracking (e.g. a cash expense). */
   affectsBalance: boolean;
   balanceAfterCents?: number;
+  /** true when a refunded top-up was taken back out of the wallet (not money sent to someone). */
+  topupRefund: boolean;
 }
 
 export interface Profile {

@@ -5,7 +5,6 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { showAlert } from '@/src/components/AppAlert';
 import { Text, TextInput } from '@/src/components/ui/Text';
 import { DynamicIcon } from '@/src/components/wallet/DynamicIcon';
 import { GradientButton } from '@/src/components/wallet/GradientButton';
@@ -100,7 +100,7 @@ export default function EditProfileScreen() {
       router.back();
       return;
     }
-    Alert.alert(t('Discard changes?'), t('Your new name has not been saved.'), [
+    showAlert(t('Discard changes?'), t('Your new name has not been saved.'), [
       { text: t('Keep editing'), style: 'cancel' },
       { text: t('Discard'), style: 'destructive', onPress: () => router.back() },
     ]);

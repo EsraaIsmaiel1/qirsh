@@ -221,6 +221,9 @@ export const AR: Record<string, string> = {
   'Send Money': 'إرسال أموال',
   'Send {amount} to {name}': 'إرسال {amount} إلى {name}',
   'Money sent': 'تم إرسال الأموال',
+  'Top-up refunded': 'تم استرداد مبلغ الشحن',
+  '{amount} from a refunded top-up was taken out of your wallet.':
+    'تم خصم {amount} من محفظتك بسبب استرداد عملية شحن.',
   '{amount} sent to {name}.': 'تم إرسال {amount} إلى {name}.',
   'Search failed': 'فشل البحث',
   'Transfer failed': 'فشل التحويل',

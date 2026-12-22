@@ -33,6 +33,7 @@ Errors come back as stable codes in `error.message`, for example `insufficient_f
 A double-tap or network retry then returns the original transaction instead of charging twice.
 
 **Limits** (`wallet_limits()`): 50,000.00 per transfer and 100,000.00 per rolling 24h. These are placeholders; change them to suit your product.
+Refunded top-ups don't count toward the 24h limit (`…_topup_refund_totals`).
 
 ## Payment PIN (`…_payment_pin`, `…_reset_pin`)
 
@@ -73,6 +74,7 @@ The app can't credit a wallet. Two Edge Functions in `functions/` handle it:
 * `create-topup` (signed-in user): `start_topup()` checks the limits (EGP 10 to 20,000), then it creates a Paymob intention and returns the checkout URL.
 * `paymob-webhook` (no JWT; checks Paymob's HMAC): `complete_topup()` credits a payment once, only for the amount started.
   A refund or void goes to `reverse_topup()`, which takes it back once per Paymob transaction. Money already spent is recorded in `topups.shortfall_cents`.
+  The row it writes is a `transfer` with no `transfer_group`, which is how the limit, `monthly_totals()` and the app tell it from money sent.
 
 Deploy and configure:
 

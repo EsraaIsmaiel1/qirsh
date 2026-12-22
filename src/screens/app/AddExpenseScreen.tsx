@@ -1,13 +1,13 @@
 import { useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Switch,
   View,
 } from 'react-native';
+import { showAlert } from '@/src/components/AppAlert';
 import { Text, TextInput } from '@/src/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -94,7 +94,7 @@ export default function AddExpenseScreen() {
       });
       router.replace('/(app)/(tabs)/home');
     } catch (e) {
-      Alert.alert(t("Couldn't save expense"), walletErrorMessage(e));
+      showAlert(t("Couldn't save expense"), walletErrorMessage(e));
     }
   };
 

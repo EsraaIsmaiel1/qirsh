@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -9,6 +8,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import { showAlert } from '@/src/components/AppAlert';
 import { Text, TextInput } from '@/src/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -59,7 +59,7 @@ export default function RegisterScreen() {
     try {
       const { needsEmailConfirmation } = await signUp(name, email, password);
       if (needsEmailConfirmation) {
-        Alert.alert(
+        showAlert(
           t('Check your email'),
           t('We sent a confirmation link to {email}. Confirm it, then sign in.', {
             email: email.trim(),

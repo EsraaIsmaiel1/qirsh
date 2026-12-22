@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/src/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,6 +12,10 @@ import { walletErrorMessage } from '@/src/services/wallet-api';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import { matchesSearch } from '@/src/utils/activity';
 import { t, useT } from '@/src/i18n';
+
+const RECENT = 100;
+// shortcut: search reads at most this many rows; move it into the database if anyone passes it.
+const SEARCHED = 10000;
 
 type Filter = 'all' | 'income' | 'expense' | 'transfer';
 
@@ -36,10 +40,9 @@ export default function TransactionsScreen() {
 
   const [search, setSearch] = useState('');
 
-  const query = useTransactions(filter);
-  // shortcut: searches only the latest 100 loaded rows; move to a server-side ilike query if users need older history.
-  const list = (query.data ?? []).filter((tx) => matchesSearch(tx, search));
   const searching = search.trim().length > 0;
+  const query = useTransactions(filter, searching ? SEARCHED : RECENT);
+  const list = (query.data ?? []).filter((tx) => matchesSearch(tx, search));
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
@@ -103,10 +106,14 @@ export default function TransactionsScreen() {
         </ScrollView>
       </View>
 
-      <ScrollView
+      <FlatList
+        data={query.isError ? [] : list}
+        keyExtractor={(tx) => tx.id}
+        renderItem={({ item }) => <TransactionItem transaction={item} />}
         style={styles.list}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
             refreshing={query.isRefetching}
@@ -114,29 +121,28 @@ export default function TransactionsScreen() {
             tintColor={palette.primary}
           />
         }
-      >
-        {query.isLoading ? (
-          <LoadingState />
-        ) : query.isError ? (
-          <ErrorState message={walletErrorMessage(query.error)} onRetry={() => query.refetch()} />
-        ) : list.length > 0 ? (
-          list.map((tx) => <TransactionItem key={tx.id} transaction={tx} />)
-        ) : (
-          <View style={styles.empty}>
-            <View style={[styles.emptyIcon, { backgroundColor: palette.muted }]}>
-              <DynamicIcon name="filter" size={40} color={palette.mutedForeground} />
+        ListEmptyComponent={
+          query.isLoading ? (
+            <LoadingState />
+          ) : query.isError ? (
+            <ErrorState message={walletErrorMessage(query.error)} onRetry={() => query.refetch()} />
+          ) : (
+            <View style={styles.empty}>
+              <View style={[styles.emptyIcon, { backgroundColor: palette.muted }]}>
+                <DynamicIcon name="filter" size={40} color={palette.mutedForeground} />
+              </View>
+              <Text style={[styles.emptyTitle, { color: palette.foreground }]}>
+                {t('No Transactions Found')}
+              </Text>
+              <Text style={[styles.emptySub, { color: palette.mutedForeground }]}>
+                {searching
+                  ? t('Nothing matches “{query}”.', { query: search.trim() })
+                  : emptyMessage(filter)}
+              </Text>
             </View>
-            <Text style={[styles.emptyTitle, { color: palette.foreground }]}>
-              {t('No Transactions Found')}
-            </Text>
-            <Text style={[styles.emptySub, { color: palette.mutedForeground }]}>
-              {searching
-                ? t('Nothing matches “{query}”.', { query: search.trim() })
-                : emptyMessage(filter)}
-            </Text>
-          </View>
-        )}
-      </ScrollView>
+          )
+        }
+      />
     </SafeAreaView>
   );
 }

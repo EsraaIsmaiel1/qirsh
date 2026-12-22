@@ -1,9 +1,10 @@
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { showAlert } from '@/src/components/AppAlert';
 import { Text, TextInput } from '@/src/components/ui/Text';
 import { DynamicIcon } from '@/src/components/wallet/DynamicIcon';
 import { GradientButton } from '@/src/components/wallet/GradientButton';
@@ -48,7 +49,7 @@ export default function ChangeEmailScreen() {
       setError(authErrorMessage(updateError));
       return;
     }
-    Alert.alert(
+    showAlert(
       t('Check your email'),
       t(
         'We sent a confirmation link to {email}. Your email changes once you open it. You may also get a link at your current address to approve the change.',

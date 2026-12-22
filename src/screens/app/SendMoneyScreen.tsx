@@ -2,12 +2,12 @@ import { useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
+import { showAlert } from '@/src/components/AppAlert';
 import { Text, TextInput } from '@/src/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -86,7 +86,7 @@ export default function SendMoneyScreen() {
     try {
       setSearchResult(await findRecipient.mutateAsync(q));
     } catch (e) {
-      Alert.alert(t('Search failed'), walletErrorMessage(e));
+      showAlert(t('Search failed'), walletErrorMessage(e));
     }
   };
 
@@ -110,7 +110,7 @@ export default function SendMoneyScreen() {
         idempotencyKey: idempotencyKey.current,
         authToken: auth.token,
       });
-      Alert.alert(
+      showAlert(
         t('Money sent'),
         t('{amount} sent to {name}.', {
           amount: `${currency} ${formatCents(amountCents)}`,
@@ -119,7 +119,7 @@ export default function SendMoneyScreen() {
       );
       router.replace('/(app)/(tabs)/home');
     } catch (e) {
-      Alert.alert(t('Transfer failed'), walletErrorMessage(e));
+      showAlert(t('Transfer failed'), walletErrorMessage(e));
     }
   };
 

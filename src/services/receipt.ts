@@ -23,6 +23,7 @@ function escapeHtml(s: string): string {
 }
 
 function title(tx: Transaction): string {
+  if (tx.topupRefund) return t('Top-up refunded');
   if (tx.type === 'transfer') return tx.direction === 'in' ? t('Money received') : t('Money sent');
   if (tx.type === 'income') return t('Income');
   return t('Expense');
