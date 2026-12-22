@@ -1,9 +1,16 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { Text } from '@/src/components/ui/Text';
 
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { gradientStyle } from '@/src/utils/wallet-theme';
 
 type GradientButtonProps = {
   title: string;
@@ -38,13 +45,13 @@ export function GradientButton({
         pressed && !disabled && !loading && { opacity: 0.92 },
         style,
       ]}>
-      <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.grad}>
+      <View style={[styles.grad, gradientStyle(colors[0], colors[1])]}>
         {loading ? (
           <ActivityIndicator color="#fff" />
         ) : (
           <Text style={styles.text}>{title}</Text>
         )}
-      </LinearGradient>
+      </View>
     </Pressable>
   );
 }

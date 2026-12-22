@@ -1,10 +1,10 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Text';
 
 import { DynamicIcon } from '@/src/components/wallet/DynamicIcon';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { gradientStyle } from '@/src/utils/wallet-theme';
 
 type QuickActionProps = {
   icon: string;
@@ -19,13 +19,9 @@ export function QuickAction({ icon, label, onPress, variant = 'primary' }: Quick
   if (variant === 'primary') {
     return (
       <Pressable onPress={onPress} style={styles.wrap} accessibilityRole="button">
-        <LinearGradient
-          colors={[palette.gradientStart, palette.gradientEnd]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.iconCircle}>
+        <View style={[styles.iconCircle, gradientStyle(palette.gradientStart, palette.gradientEnd)]}>
           <DynamicIcon name={icon} size={22} color="#fff" />
-        </LinearGradient>
+        </View>
         <Text style={[styles.caption, { color: palette.foreground }]}>{label}</Text>
       </Pressable>
     );

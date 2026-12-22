@@ -1,8 +1,8 @@
 /**
- * Per-user, per-device preferences saved in AsyncStorage
+ * Per-user, per-device preferences saved in local storage
  * (the theme lives in wallet-theme-store and is saved the same way).
  */
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { storage } from '@/src/services/storage';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 
@@ -34,7 +34,7 @@ export const usePrefsStore = create<PrefsState>((set, get) => ({
     set({ uid, prefs: DEFAULT_PREFS });
     if (!uid) return;
     try {
-      const raw = await AsyncStorage.getItem(storageKey(uid));
+      const raw = await storage.getItem(storageKey(uid));
       // Ignore the result if the user changed while we were reading.
       if (raw && get().uid === uid) {
         set({ prefs: { ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<Prefs>) } });
@@ -49,7 +49,7 @@ export const usePrefsStore = create<PrefsState>((set, get) => ({
     set({ prefs: next });
     if (!uid) return;
     try {
-      await AsyncStorage.setItem(storageKey(uid), JSON.stringify(next));
+      await storage.setItem(storageKey(uid), JSON.stringify(next));
     } catch {
       /* ignore */
     }

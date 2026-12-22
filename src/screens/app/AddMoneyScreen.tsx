@@ -1,15 +1,21 @@
+import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/src/components/ui/Text';
 import { GradientButton } from '@/src/components/wallet/GradientButton';
 import { Header } from '@/src/components/wallet/Header';
-import { useRefreshWallet } from '@/src/hooks/use-wallet-data';
-import { useT } from '@/src/i18n';
-import { startTopup, walletErrorMessage } from '@/src/services/wallet-api';
+import { useRefreshWallet, useTopups } from '@/src/hooks/use-wallet-data';
+import { formatDate, useT } from '@/src/i18n';
+import {
+  startTopup,
+  topupState,
+  walletErrorMessage,
+  type TopupState,
+} from '@/src/services/wallet-api';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import { formatCents, parseAmountToCents, sanitizeAmountInput } from '@/src/utils/money';
 
@@ -21,6 +27,15 @@ export default function AddMoneyScreen() {
   const { palette } = useWalletTheme();
   const t = useT();
   const refreshWallet = useRefreshWallet();
+  const topups = useTopups();
+  const stateLabel: Record<TopupState, string> = {
+    pending: t('Waiting for payment'),
+    abandoned: t('Not completed'),
+    paid: t('Added'),
+    partly_refunded: t('Partly refunded'),
+    refunded: t('Refunded'),
+    failed: t('Failed'),
+  };
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -38,16 +53,31 @@ export default function AddMoneyScreen() {
     if (amountCents == null || problem || busy) return;
     setBusy(true);
     try {
-      const { checkoutUrl } = await startTopup(amountCents);
-      // Paymob's page takes the card or wallet payment; its webhook credits the balance.
-      await WebBrowser.openBrowserAsync(checkoutUrl);
+      const returnUrl = Linking.createURL('add-money');
+      const { checkoutUrl } = await startTopup(amountCents, returnUrl);
+      // Paymob's page takes the payment and sends the user back to returnUrl, which closes it.
+      // Only the webhook credits the balance; the success flag here just picks the message.
+      const result = await WebBrowser.openAuthSessionAsync(checkoutUrl, returnUrl);
       await refreshWallet();
-      Alert.alert(
-        t('Payment sent to Paymob'),
-        t('If the payment went through, {amount} will show in your balance in a moment.', {
-          amount: `EGP ${formatCents(amountCents)}`,
-        })
-      );
+      const amountText = `EGP ${formatCents(amountCents)}`;
+      const success =
+        result.type === 'success' ? Linking.parse(result.url).queryParams?.success : null;
+      if (success === 'true') {
+        Alert.alert(
+          t('Payment received'),
+          t('{amount} will show in your balance in a moment.', { amount: amountText })
+        );
+      } else if (success === 'false') {
+        Alert.alert(t("Payment didn't go through"), t('No money was taken. You can try again.'));
+        return;
+      } else {
+        Alert.alert(
+          t('Payment sent to Paymob'),
+          t('If the payment went through, {amount} will show in your balance in a moment.', {
+            amount: amountText,
+          })
+        );
+      }
       router.back();
     } catch (e) {
       Alert.alert(t("Couldn't start the payment"), walletErrorMessage(e));
@@ -59,7 +89,7 @@ export default function AddMoneyScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
       <Header title={t('Add Money')} showBack onBack={() => !busy && router.back()} />
-      <View style={styles.center}>
+      <ScrollView contentContainerStyle={styles.center} keyboardShouldPersistTaps="handled">
         <Text style={[styles.hint, { color: palette.mutedForeground }]}>
           {t('Amount to add')}
         </Text>
@@ -84,14 +114,57 @@ export default function AddMoneyScreen() {
           disabled={amountCents == null || !!problem}
           loading={busy}
         />
-      </View>
+
+        {topups.data?.length ? (
+          <View style={styles.history}>
+            <Text style={[styles.historyTitle, { color: palette.foreground }]}>
+              {t('Recent top-ups')}
+            </Text>
+            {topups.data.map((topup) => {
+              const state = topupState(topup);
+              const bad = state === 'failed' || state === 'abandoned';
+              const refunded = state === 'refunded' || state === 'partly_refunded';
+              return (
+                <View
+                  key={topup.id}
+                  style={[styles.historyRow, { borderColor: palette.border }]}
+                  accessible
+                >
+                  <View>
+                    <Text style={[styles.historyAmount, { color: palette.foreground }]}>
+                      {`${topup.currency} ${formatCents(topup.amountCents)}`}
+                    </Text>
+                    <Text style={[styles.historyDate, { color: palette.mutedForeground }]}>
+                      {formatDate(new Date(topup.createdAt), 'MMM dd, yyyy')}
+                    </Text>
+                  </View>
+                  <Text
+                    style={[
+                      styles.historyState,
+                      {
+                        color: bad
+                          ? palette.error
+                          : refunded || state === 'pending'
+                            ? palette.mutedForeground
+                            : palette.primary,
+                      },
+                    ]}
+                  >
+                    {stateLabel[state]}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  center: { flex: 1, paddingHorizontal: 17, justifyContent: 'center', paddingBottom: 40 },
+  center: { flexGrow: 1, paddingHorizontal: 17, justifyContent: 'center', paddingVertical: 40 },
   hint: { textAlign: 'center', marginBottom: 8, fontSize: 14 },
   amountRow: {
     flexDirection: 'row',
@@ -103,4 +176,16 @@ const styles = StyleSheet.create({
   currency: { fontSize: 28, fontWeight: '800' },
   amountInput: { fontSize: 48, fontWeight: '800', minWidth: 120, textAlign: 'center', padding: 0 },
   note: { textAlign: 'center', fontSize: 14, marginBottom: 24 },
+  history: { marginTop: 32 },
+  historyTitle: { fontSize: 16, fontWeight: '700', marginBottom: 8 },
+  historyRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  historyAmount: { fontSize: 15, fontWeight: '700' },
+  historyDate: { fontSize: 13, marginTop: 2 },
+  historyState: { fontSize: 14, fontWeight: '600' },
 });

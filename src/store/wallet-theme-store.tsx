@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { storage } from '@/src/services/storage';
 import { useMemo, useEffect, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 import { create } from 'zustand';
@@ -24,7 +24,7 @@ export const useWalletThemeStore = create<WalletThemeState>((set, get) => ({
   isReady: false,
   syncFromStorage: async (systemScheme) => {
     try {
-      const saved = await AsyncStorage.getItem(THEME_STORAGE_KEY);
+      const saved = await storage.getItem(THEME_STORAGE_KEY);
       let next: ColorScheme = 'light';
       if (saved === 'light' || saved === 'dark') {
         next = saved;
@@ -39,7 +39,7 @@ export const useWalletThemeStore = create<WalletThemeState>((set, get) => ({
   setScheme: async (s) => {
     set({ scheme: s });
     try {
-      await AsyncStorage.setItem(THEME_STORAGE_KEY, s);
+      await storage.setItem(THEME_STORAGE_KEY, s);
     } catch {
       /* ignore */
     }

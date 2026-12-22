@@ -4,7 +4,7 @@ import { WalletSplashView } from '@/src/components/wallet/WalletSplashView';
 import { useSession } from '@/src/store/session-store';
 
 export default function Index() {
-  const { isReady, isSignedIn } = useSession();
+  const { isReady, isSignedIn, needsMfa } = useSession();
 
   if (!isReady) {
     return <WalletSplashView />;
@@ -14,5 +14,5 @@ export default function Index() {
     return <Redirect href="/(app)/(tabs)/home" />;
   }
 
-  return <Redirect href="/(auth)" />;
+  return <Redirect href={needsMfa ? '/(auth)/two-factor' : '/(auth)'} />;
 }

@@ -1,5 +1,4 @@
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -17,6 +16,7 @@ import {
   useTransactionCount,
   useWallet,
 } from '@/src/hooks/use-wallet-data';
+import { supabase } from '@/src/services/supabase';
 import { deleteMyAccount, walletErrorMessage } from '@/src/services/wallet-api';
 import {
   notificationsSupported,
@@ -29,10 +29,11 @@ import {
   isBiometricAvailable,
   isBiometricEnabled,
 } from '@/src/services/biometric';
-import { useSession } from '@/src/store/session-store';
+import { authErrorMessage, useSession } from '@/src/store/session-store';
 import { formatCents, initials } from '@/src/utils/money';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import { useLanguageStore, useT } from '@/src/i18n';
+import { gradientStyle } from '@/src/utils/wallet-theme';
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -148,6 +149,25 @@ export default function SettingsScreen() {
   const handleLogout = async () => {
     await signOut();
     router.replace('/(auth)/login');
+  };
+
+  const signOutOthers = () => {
+    Alert.alert(
+      t('Sign out other devices?'),
+      t('Every other phone or browser signed in to your account will be signed out. This one stays signed in.'),
+      [
+        { text: t('Cancel'), style: 'cancel' },
+        {
+          text: t('Sign out others'),
+          style: 'destructive',
+          onPress: async () => {
+            const { error } = await supabase.auth.signOut({ scope: 'others' });
+            if (error) Alert.alert(t('Something went wrong'), authErrorMessage(error));
+            else Alert.alert(t('Done'), t('Your other devices have been signed out.'));
+          },
+        },
+      ]
+    );
   };
 
   return (
@@ -281,6 +301,29 @@ export default function SettingsScreen() {
             onPress={() => router.push('/(app)/change-pin')}
             showChevron
           />
+          <SettingsRow
+            palette={palette}
+            icon="shield"
+            title={t('Two-factor sign-in')}
+            subtitle={t('Ask for an authenticator app code when signing in')}
+            onPress={() => router.push('/(app)/two-factor-setup')}
+            showChevron
+          />
+          <SettingsRow
+            palette={palette}
+            icon="mail"
+            title={t('Change email')}
+            subtitle={session?.user.email ?? ''}
+            onPress={() => router.push('/(app)/change-email')}
+            showChevron
+          />
+          <SettingsRow
+            palette={palette}
+            icon="logout"
+            title={t('Sign out other devices')}
+            subtitle={t('Keep only this device signed in')}
+            onPress={signOutOthers}
+          />
         </View>
         {pinModal}
 
@@ -383,14 +426,9 @@ export default function SettingsScreen() {
 function LinearAvatar({ text, url }: { text: string; url?: string }) {
   if (url) return <Image source={{ uri: url }} style={styles.avatar} contentFit="cover" />;
   return (
-    <LinearGradient
-      colors={['#13877B', '#0B5F57']}
-      style={styles.avatar}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-    >
+    <View style={[styles.avatar, gradientStyle('#13877B', '#0B5F57')]}>
       <Text style={styles.avatarText}>{text}</Text>
-    </LinearGradient>
+    </View>
   );
 }
 

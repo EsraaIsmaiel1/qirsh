@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
@@ -18,6 +17,7 @@ import { GradientButton } from '@/src/components/wallet/GradientButton';
 import { authErrorMessage, useSession } from '@/src/store/session-store';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import { useIsRTL, useT } from '@/src/i18n';
+import { gradientStyle } from '@/src/utils/wallet-theme';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
@@ -87,12 +87,7 @@ export default function RegisterScreen() {
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
         >
-          <LinearGradient
-            colors={[palette.gradientStart, palette.gradientEnd]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.hero}
-          >
+          <View style={[styles.hero, gradientStyle(palette.gradientStart, palette.gradientEnd)]}>
             <Pressable
               onPress={() => router.back()}
               style={styles.backBtn}
@@ -103,7 +98,7 @@ export default function RegisterScreen() {
             </Pressable>
             <Text style={styles.heroTitle}>{t('Create Account')}</Text>
             <Text style={styles.heroSub}>{t('Join us and start managing your finances')}</Text>
-          </LinearGradient>
+          </View>
 
           <View style={styles.form}>
             <Text style={[styles.label, { color: palette.foreground }]}>{t('Full Name')}</Text>

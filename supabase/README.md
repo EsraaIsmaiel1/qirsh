@@ -34,8 +34,54 @@ A double-tap or network retry then returns the original transaction instead of c
 
 **Limits** (`wallet_limits()`): 50,000.00 per transfer and 100,000.00 per rolling 24h. These are placeholders; change them to suit your product.
 
-**Adding money:** there is intentionally no client-callable top-up. Credit wallets from an Edge Function
-(service role) after your payment provider confirms the payment, otherwise anyone could create money.
+## Payment PIN (`…_payment_pin`, `…_reset_pin`)
+
+`send_money`, `add_expense` (when paid from the wallet) and `delete_my_account` need a one-time token from `verify_pin`.
+
+| Function | What it does |
+|---|---|
+| `security_status()` | Whether a PIN is set and when a lock ends |
+| `set_pin(new_pin, current_pin?)` | First PIN, or change it (current PIN required) |
+| `verify_pin(pin)` | 5 tries, then a 15-minute lock. Returns a token for one payment within 2 minutes |
+| `reset_pin(new_pin)` | Forgot PIN: only within 5 minutes of a password sign-in (checked from the JWT `amr` claim). Clears the lock |
+
+## Two-factor sign-in and email changes (`…_account_security`)
+
+* With an authenticator app (TOTP) set up, `verify_pin` and `reset_pin` raise `mfa_required` unless the session passed it (JWT `aal2`). Every money movement needs a `verify_pin` token, so a password alone can't move money.
+* `profiles.email` follows the login email once the user confirms a change (trigger on `auth.users`).
+
+## Push notifications (`…_push_notifications`)
+
+* The app saves its Expo push token with `register_push_token(token, platform, lang)` when "Money received alerts" is on.
+* A trigger on `transactions` calls the `send-push` Edge Function (through `pg_net`) for each incoming transfer. It reads the transaction itself and sends once per transaction.
+* Set the project URL in Vault once, or nothing is sent:
+
+```sql
+select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
+```
+
+```bash
+npx supabase functions deploy send-push --no-verify-jwt
+```
+
+Push needs a development or store build (`eas build --profile development`); Expo Go and simulators can't receive it.
+
+## Adding money with Paymob (`…_topups`, `…_topup_refunds`)
+
+The app can't credit a wallet. Two Edge Functions in `functions/` handle it:
+
+* `create-topup` (signed-in user): `start_topup()` checks the limits (EGP 10 to 20,000), then it creates a Paymob intention and returns the checkout URL.
+* `paymob-webhook` (no JWT; checks Paymob's HMAC): `complete_topup()` credits a payment once, only for the amount started.
+  A refund or void goes to `reverse_topup()`, which takes it back once per Paymob transaction. Money already spent is recorded in `topups.shortfall_cents`.
+
+Deploy and configure:
+
+```bash
+npx supabase functions deploy create-topup
+npx supabase functions deploy paymob-webhook --no-verify-jwt
+npx supabase secrets set PAYMOB_SECRET_KEY=... PAYMOB_PUBLIC_KEY=... PAYMOB_HMAC_SECRET=... PAYMOB_INTEGRATION_IDS=<card_id>,<wallet_id>
+npx supabase secrets set APP_WEB_ORIGINS=https://your-web-app.example   # optional: return to the web app after paying
+```
 
 ## Applying it
 
@@ -55,7 +101,7 @@ npx supabase db push --linked                       # applies everything in supa
 > (or you used `--local`), so the CLI is looking for a local Docker database. Run `init` + `link` above, then
 > `db push --linked`. You don't need Docker for this.
 
-**Option B, Dashboard (no CLI):** open *SQL Editor* and run each file in `migrations/` once, **in filename order** (`…000000_wallet_schema`, then `…010000_list_contacts`, then `…020000_payment_pin`).
+**Option B, Dashboard (no CLI):** open *SQL Editor* and run each file in `migrations/` once, **in filename order**. Edge Functions still need the CLI commands above.
 
 Then in *Authentication → Providers → Email*, decide whether "Confirm email" is on. The app handles both cases.
 

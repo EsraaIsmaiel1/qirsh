@@ -9,7 +9,6 @@
  * Components call useT() so they re-render when the language changes; code
  * outside React (error messages, receipts) calls t() directly.
  */
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { format, formatDistanceToNow } from 'date-fns';
 import { arEG } from 'date-fns/locale';
 import { I18nManager, Platform } from 'react-native';
@@ -17,6 +16,7 @@ import { create } from 'zustand';
 
 import { AR } from './ar';
 import { queryClient } from '@/src/services/query-client';
+import { storage } from '@/src/services/storage';
 
 export type Lang = 'en' | 'ar';
 
@@ -61,7 +61,7 @@ export const useLanguageStore = create<LanguageState>((set) => ({
   load: async () => {
     let lang = deviceLang();
     try {
-      const saved = await AsyncStorage.getItem(STORAGE_KEY);
+      const saved = await storage.getItem(STORAGE_KEY);
       if (saved === 'en' || saved === 'ar') lang = saved;
     } catch {
       /* keep the device language */
@@ -75,7 +75,7 @@ export const useLanguageStore = create<LanguageState>((set) => ({
     // Category names and fallbacks are translated when rows are fetched, so fetch them again.
     void queryClient.invalidateQueries();
     try {
-      await AsyncStorage.setItem(STORAGE_KEY, lang);
+      await storage.setItem(STORAGE_KEY, lang);
     } catch {
       /* still switched for this session */
     }
