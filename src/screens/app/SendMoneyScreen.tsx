@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import {
@@ -33,6 +32,7 @@ import {
 } from '@/src/utils/money';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import { useT } from '@/src/i18n';
+import { gradientStyle } from '@/src/utils/wallet-theme';
 
 type Step = 'amount' | 'contact' | 'confirm';
 
@@ -339,12 +339,9 @@ export default function SendMoneyScreen() {
 function LinearContactAvatar({ text, large }: { text: string; large?: boolean }) {
   const size = large ? 64 : 56;
   return (
-    <LinearGradient
-      colors={['#13877B', '#0B5F57']}
-      style={[styles.avatar, { width: size, height: size, borderRadius: large ? 16 : 16 }]}
-    >
+    <View style={[styles.avatar, { width: size, height: size, borderRadius: large ? 16 : 16 }, gradientStyle('#13877B', '#0B5F57', 180)]}>
       <Text style={[styles.avatarTxt, { fontSize: large ? 22 : 18 }]}>{text}</Text>
-    </LinearGradient>
+    </View>
   );
 }
 

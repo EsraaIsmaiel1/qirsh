@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Text';
@@ -7,6 +6,7 @@ import { DynamicIcon } from '@/src/components/wallet/DynamicIcon';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import { formatCents } from '@/src/utils/money';
 import { useT } from '@/src/i18n';
+import { gradientStyle } from '@/src/utils/wallet-theme';
 
 type BalanceCardProps = {
   /** undefined while loading */
@@ -23,11 +23,7 @@ export function BalanceCard({ balanceCents, currency, walletTag }: BalanceCardPr
   const formatted = balanceCents == null ? '—' : formatCents(balanceCents);
 
   return (
-    <LinearGradient
-      colors={[palette.gradientStart, palette.gradientEnd]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.card}>
+    <View style={[styles.card, gradientStyle(palette.gradientStart, palette.gradientEnd)]}>
       <View style={styles.deco1} />
       <View style={styles.deco2} />
       <View style={styles.inner}>
@@ -49,7 +45,7 @@ export function BalanceCard({ balanceCents, currency, walletTag }: BalanceCardPr
           <Text style={styles.walletId}>{walletTag ? `@${walletTag}` : '—'}</Text>
         </View>
       </View>
-    </LinearGradient>
+    </View>
   );
 }
 

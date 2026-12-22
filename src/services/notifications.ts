@@ -70,6 +70,7 @@ export async function notifyMoneyReceived(input: {
   amountCents: number;
   currency: string;
   from?: string;
+  transactionId?: string;
 }): Promise<void> {
   const Notifications = await loadModule();
   if (!Notifications) return;
@@ -83,6 +84,7 @@ export async function notifyMoneyReceived(input: {
         body: input.from
           ? t('{name} sent you {amount}.', { name: input.from, amount })
           : t('You received {amount}.', { amount }),
+        data: input.transactionId ? { transactionId: input.transactionId } : {},
       },
       trigger: Platform.OS === 'android' ? { channelId: 'money' } : null,
     });
@@ -126,4 +128,33 @@ export async function unregisterPushToken(): Promise<void> {
   } catch {
     /* the token is dropped server-side once Expo reports it gone */
   }
+}
+
+/**
+ * Calls onOpen with the transaction id when a "money received" notification (local or push)
+ * is tapped, including the tap that launched the app. Returns a function that stops listening.
+ */
+export function onNotificationOpen(onOpen: (transactionId: string) => void): () => void {
+  let stopped = false;
+  let remove: (() => void) | undefined;
+  void loadModule().then(async (Notifications) => {
+    if (!Notifications || stopped) return;
+    const open = (response: { notification: { request: { content: { data?: unknown } } } }) => {
+      const id = (response.notification.request.content.data as { transactionId?: unknown })
+        ?.transactionId;
+      if (typeof id === 'string') onOpen(id);
+    };
+    const sub = Notifications.addNotificationResponseReceivedListener(open);
+    remove = () => sub.remove();
+    // The tap that opened the app from closed arrives before any listener exists.
+    const last = await Notifications.getLastNotificationResponseAsync();
+    if (last && !stopped) {
+      open(last);
+      await Notifications.clearLastNotificationResponseAsync();
+    }
+  });
+  return () => {
+    stopped = true;
+    remove?.();
+  };
 }

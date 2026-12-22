@@ -1,6 +1,8 @@
 import { supabase } from '../supabase';
 import {
   normalizeNickname,
+  topupState,
+  type Topup,
   uploadAvatar,
   validateCategoryName,
   WalletApiError,
@@ -85,5 +87,31 @@ describe('uploadAvatar', () => {
       uploadAvatar('user-1', { uri: 'file:///photo.gif', mimeType: 'image/gif' })
     ).rejects.toThrow('Please choose a JPEG, PNG or WebP photo.');
     expect(supabase.storage.from).not.toHaveBeenCalled();
+  });
+});
+
+describe('topupState', () => {
+  const now = new Date('2026-12-22T12:00:00Z').getTime();
+  const base: Topup = {
+    id: '1',
+    amountCents: 25000,
+    currency: 'EGP',
+    status: 'paid',
+    reversedCents: 0,
+    createdAt: '2026-12-22T11:30:00Z',
+  };
+
+  it('shows a fresh checkout as pending and an old one as abandoned', () => {
+    expect(topupState({ ...base, status: 'pending' }, now)).toBe('pending');
+    expect(topupState({ ...base, status: 'pending', createdAt: '2026-12-22T10:00:00Z' }, now)).toBe(
+      'abandoned'
+    );
+  });
+
+  it('tells paid, partly refunded, refunded and failed apart', () => {
+    expect(topupState(base, now)).toBe('paid');
+    expect(topupState({ ...base, reversedCents: 10000 }, now)).toBe('partly_refunded');
+    expect(topupState({ ...base, status: 'refunded', reversedCents: 25000 }, now)).toBe('refunded');
+    expect(topupState({ ...base, status: 'failed' }, now)).toBe('failed');
   });
 });

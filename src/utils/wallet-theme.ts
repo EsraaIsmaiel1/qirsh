@@ -120,3 +120,11 @@ export function buildNavigationTheme(scheme: ColorScheme, palette: WalletPalette
     },
   };
 }
+
+/**
+ * A two-colour gradient as a style, replacing expo-linear-gradient. 135deg runs top-left to
+ * bottom-right, like LinearGradient's start {0,0} / end {1,1}.
+ */
+export function gradientStyle(from: string, to: string, angle = 135) {
+  return { backgroundImage: `linear-gradient(${angle}deg, ${from}, ${to})` } as const;
+}

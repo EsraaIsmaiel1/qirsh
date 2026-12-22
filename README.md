@@ -143,6 +143,7 @@ Create `.env` in the project root with your project's URL and publishable key (S
 ```bash
 EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
 EXPO_PUBLIC_SUPABASE_KEY=<publishable-or-anon-key>
+EXPO_PUBLIC_SENTRY_DSN=<optional: Sentry DSN for crash reports>
 ```
 
 Apply the database migrations (they create the tables, security rules, functions and default categories):

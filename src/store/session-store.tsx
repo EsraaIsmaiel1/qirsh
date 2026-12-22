@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { queryClient } from '../services/query-client';
+import { setMonitoringUser } from '../services/monitoring';
 import { unregisterPushToken } from '../services/notifications';
 import { supabase } from '../services/supabase';
 import { t } from '@/src/i18n';
@@ -57,6 +58,7 @@ export function authErrorMessage(error: unknown): string {
 
 /** A session counts as signed in only once it has passed two-factor (when the user has it on). */
 async function sessionState(session: Session | null) {
+  setMonitoringUser(session?.user.id ?? null);
   if (!session) return { session: null, isSignedIn: false, needsMfa: false };
   const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   const needsMfa = data?.nextLevel === 'aal2' && data.currentLevel !== 'aal2';

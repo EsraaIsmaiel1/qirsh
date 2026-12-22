@@ -1,10 +1,14 @@
-import { Redirect, Stack } from 'expo-router';
+import { Redirect, Stack, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { useWalletRealtime } from '@/src/hooks/use-wallet-data';
 import { useLanguageStore } from '@/src/i18n';
-import { registerPushToken, unregisterPushToken } from '@/src/services/notifications';
+import {
+  onNotificationOpen,
+  registerPushToken,
+  unregisterPushToken,
+} from '@/src/services/notifications';
 import { usePrefs, usePrefsSync } from '@/src/store/prefs-store';
 import { useSession } from '@/src/store/session-store';
 
@@ -20,6 +24,15 @@ export default function AppLayout() {
     if (!isSignedIn) return;
     void (notificationsEnabled ? registerPushToken() : unregisterPushToken());
   }, [isSignedIn, notificationsEnabled, lang]);
+
+  // Tapping a "money received" notification opens that transaction.
+  const router = useRouter();
+  useEffect(() => {
+    if (!isSignedIn) return;
+    return onNotificationOpen((id) =>
+      router.push({ pathname: '/(app)/transaction-detail/[id]', params: { id } })
+    );
+  }, [isSignedIn, router]);
 
   if (!isReady) {
     return (

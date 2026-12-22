@@ -542,3 +542,49 @@ export async function startTopup(
   }
   return { checkoutUrl: (data as { checkout_url: string }).checkout_url };
 }
+
+export type Topup = {
+  id: string;
+  amountCents: number;
+  currency: string;
+  status: 'pending' | 'paid' | 'failed' | 'refunded';
+  reversedCents: number;
+  createdAt: string;
+};
+
+export type TopupState = 'pending' | 'abandoned' | 'paid' | 'partly_refunded' | 'refunded' | 'failed';
+
+/** What to tell the user about a top-up. A checkout left open over an hour counts as abandoned. */
+export function topupState(topup: Topup, now = Date.now()): TopupState {
+  if (topup.status === 'pending') {
+    return now - new Date(topup.createdAt).getTime() > 60 * 60 * 1000 ? 'abandoned' : 'pending';
+  }
+  if (topup.status === 'paid' && topup.reversedCents > 0) return 'partly_refunded';
+  return topup.status;
+}
+
+/** The signed-in user's latest top-ups (RLS limits rows to their own). */
+export async function listTopups(limit = 10): Promise<Topup[]> {
+  const rows = check(
+    await supabase
+      .from('topups')
+      .select('id, amount_cents, currency, status, reversed_cents, created_at')
+      .order('created_at', { ascending: false })
+      .limit(limit)
+  ) as {
+    id: string;
+    amount_cents: number;
+    currency: string;
+    status: Topup['status'];
+    reversed_cents: number;
+    created_at: string;
+  }[];
+  return rows.map((r) => ({
+    id: r.id,
+    amountCents: Number(r.amount_cents),
+    currency: r.currency,
+    status: r.status,
+    reversedCents: Number(r.reversed_cents),
+    createdAt: r.created_at,
+  }));
+}

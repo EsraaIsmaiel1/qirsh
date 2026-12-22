@@ -11,6 +11,7 @@ import {
   getWallet,
   listContacts,
   listExpenseCategories,
+  listTopups,
   listTransactions,
   removeAvatar,
   removeBudget,
@@ -46,6 +47,7 @@ export const walletKeys = {
   categories: (uid: string) => ['wallet', uid, 'categories'] as const,
   monthly: (uid: string, months: number) => ['wallet', uid, 'monthly', months] as const,
   security: (uid: string) => ['wallet', uid, 'security'] as const,
+  topups: (uid: string) => ['wallet', uid, 'topups'] as const,
 };
 
 function useUserId(): string {
@@ -99,6 +101,15 @@ export function useTransactionCount() {
   return useQuery({
     queryKey: walletKeys.transactionCount(uid),
     queryFn: () => countTransactions(uid),
+    enabled: !!uid,
+  });
+}
+
+export function useTopups() {
+  const uid = useUserId();
+  return useQuery({
+    queryKey: walletKeys.topups(uid),
+    queryFn: () => listTopups(),
     enabled: !!uid,
   });
 }
@@ -283,6 +294,7 @@ export function useWalletRealtime() {
         (payload) => {
           refresh();
           const row = payload.new as {
+            id?: string;
             type?: string;
             direction?: string;
             amount_cents?: number | string;
@@ -298,6 +310,7 @@ export function useWalletRealtime() {
               amountCents: Number(row.amount_cents ?? 0),
               currency: row.currency ?? 'EGP',
               from: row.counterparty_name ?? undefined,
+              transactionId: row.id,
             });
           }
         }

@@ -8,6 +8,7 @@ import 'react-native-reanimated';
 
 import { FONT } from '@/src/components/ui/Text';
 import { useLanguageStore } from '@/src/i18n';
+import { withMonitoring } from '@/src/services/monitoring';
 import { queryClient } from '@/src/services/query-client';
 import { SessionProvider } from '@/src/store/session-store';
 import { useWalletTheme, WalletThemeProvider } from '@/src/store/wallet-theme-store';
@@ -68,7 +69,7 @@ function RootNavigation() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <SessionProvider>
@@ -79,3 +80,5 @@ export default function RootLayout() {
     </QueryClientProvider>
   );
 }
+
+export default withMonitoring(RootLayout);

@@ -1,6 +1,7 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
+
+import { storage } from './storage';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.EXPO_PUBLIC_SUPABASE_KEY;
@@ -13,7 +14,7 @@ if (!supabaseUrl || !supabaseKey) {
 }
 
 // With web "output": "static", Expo Router also renders pages in Node.js, where
-// there is no `window` and AsyncStorage's web version would crash. On the server,
+// there is no `window` or localStorage. On the server,
 // use a storage that does nothing and don't restore or refresh a session: the
 // browser takes over after hydration with the real storage.
 const isServer = Platform.OS === 'web' && typeof window === 'undefined';
@@ -26,7 +27,7 @@ const noopStorage = {
 
 export const supabase = createClient(supabaseUrl, supabaseKey, {
   auth: {
-    storage: isServer ? noopStorage : AsyncStorage,
+    storage: isServer ? noopStorage : storage,
     autoRefreshToken: !isServer,
     persistSession: !isServer,
     detectSessionInUrl: false,

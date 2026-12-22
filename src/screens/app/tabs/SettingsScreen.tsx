@@ -1,5 +1,4 @@
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -34,6 +33,7 @@ import { authErrorMessage, useSession } from '@/src/store/session-store';
 import { formatCents, initials } from '@/src/utils/money';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import { useLanguageStore, useT } from '@/src/i18n';
+import { gradientStyle } from '@/src/utils/wallet-theme';
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -426,14 +426,9 @@ export default function SettingsScreen() {
 function LinearAvatar({ text, url }: { text: string; url?: string }) {
   if (url) return <Image source={{ uri: url }} style={styles.avatar} contentFit="cover" />;
   return (
-    <LinearGradient
-      colors={['#13877B', '#0B5F57']}
-      style={styles.avatar}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-    >
+    <View style={[styles.avatar, gradientStyle('#13877B', '#0B5F57')]}>
       <Text style={styles.avatarText}>{text}</Text>
-    </LinearGradient>
+    </View>
   );
 }
 

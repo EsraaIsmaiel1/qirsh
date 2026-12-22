@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
@@ -19,6 +18,7 @@ import { authErrorMessage, useSession } from '@/src/store/session-store';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import { LanguageToggle } from '@/src/components/LanguageToggle';
 import { useT } from '@/src/i18n';
+import { gradientStyle } from '@/src/utils/wallet-theme';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -56,18 +56,13 @@ export default function LoginScreen() {
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
         >
-          <LinearGradient
-            colors={[palette.gradientStart, palette.gradientEnd]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.hero}
-          >
+          <View style={[styles.hero, gradientStyle(palette.gradientStart, palette.gradientEnd)]}>
             <View style={styles.heroIcon}>
               <QirshMark size={64} body="#FAF6EC" dots="#F0B341" />
             </View>
             <Text style={styles.heroTitle}>Qirsh</Text>
             <Text style={styles.heroSub}>Every qirsh counts · كل قرش بيفرق</Text>
-          </LinearGradient>
+          </View>
 
           <View style={styles.form}>
             <View style={styles.langRow}>
