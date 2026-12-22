@@ -1,6 +1,7 @@
 import { parseISO } from 'date-fns';
-import React, { useMemo } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -15,39 +16,50 @@ import {
   useRefreshWallet,
 } from '@/src/hooks/use-wallet-data';
 import { walletErrorMessage } from '@/src/services/wallet-api';
+import { useSession } from '@/src/store/session-store';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import { formatDate, useT } from '@/src/i18n';
 
+// shortcut: monthly_totals() returns at most 24 months, raise it there to look back further.
+const MONTHS = 24;
+const CHART_MONTHS = 6;
+
 export default function AnalyticsScreen() {
+  const router = useRouter();
   const { palette } = useWalletTheme();
   const t = useT();
-  const categoriesQuery = useExpenseCategories();
-  const monthlyQuery = useMonthlyTotals(6);
+  const { session } = useSession();
+  const [monthsBack, setMonthsBack] = useState(0);
+  const monthlyQuery = useMonthlyTotals(MONTHS);
+  const months = monthlyQuery.data ?? [];
+  const index = months.length - 1 - monthsBack;
+  const selected = months[index];
+  const categoriesQuery = useExpenseCategories(selected?.month);
+  const monthName = selected ? formatDate(parseISO(selected.month), 'MMMM yyyy') : '';
+  // Nothing to see before the account was opened.
+  const hasOlder =
+    index > 0 && selected.month.slice(0, 7) > (session?.user.created_at ?? '').slice(0, 7);
   const refreshWallet = useRefreshWallet();
 
   const { categorySpending, totalExpenses } = useMemo(() => {
     const spent = (categoriesQuery.data ?? []).filter((c) => c.spentCents > 0);
     return {
-      categorySpending: spent.map((c) => ({ name: c.name, value: c.spentCents, color: c.color })),
+      categorySpending: spent.map((c) => ({ id: c.id, name: c.name, value: c.spentCents, color: c.color })),
       totalExpenses: spent.reduce((sum, c) => sum + c.spentCents, 0),
     };
   }, [categoriesQuery.data]);
 
   // Not memoized: month names change with the language, and it's 6 rows.
-  const monthlySpending = (monthlyQuery.data ?? []).map((m) => ({
-    month: formatDate(parseISO(m.month), 'MMM'),
-    amount: m.outCents / 100,
-  }));
+  const monthlySpending = months
+    .slice(Math.max(index + 1 - CHART_MONTHS, 0), index + 1)
+    .map((m) => ({ month: formatDate(parseISO(m.month), 'MMM'), amount: m.outCents / 100 }));
 
-  // Summary cards cover the current calendar month (last row of monthly_totals).
-  const thisMonth = monthlyQuery.data?.[monthlyQuery.data.length - 1];
-  const incomeCents = thisMonth?.inCents ?? 0;
-  const outCents = thisMonth?.outCents ?? 0;
+  const incomeCents = selected?.inCents ?? 0;
+  const outCents = selected?.outCents ?? 0;
   const savingsCents = incomeCents - outCents;
   const whole = (cents: number) => Math.round(cents / 100).toLocaleString('en-US');
 
-  const isLoading = categoriesQuery.isLoading || monthlyQuery.isLoading;
-  const error = categoriesQuery.error ?? monthlyQuery.error;
+  const { isLoading, error } = monthlyQuery;
   const isRefetching = categoriesQuery.isRefetching || monthlyQuery.isRefetching;
 
   if (isLoading || error) {
@@ -77,9 +89,28 @@ export default function AnalyticsScreen() {
           />
         }
       >
-        <Text style={{ color: palette.mutedForeground, fontSize: 13 }}>
-          {t('This month ({month})', { month: formatDate(new Date(), 'MMMM yyyy') })}
-        </Text>
+        <View style={styles.monthRow}>
+          <MonthButton
+            palette={palette}
+            icon="chevron-left"
+            label={t('Previous month')}
+            disabled={!hasOlder}
+            onPress={() => setMonthsBack(monthsBack + 1)}
+          />
+          <Text
+            style={[styles.month, { color: palette.foreground }]}
+            accessibilityLiveRegion="polite"
+          >
+            {monthsBack === 0 ? t('This month ({month})', { month: monthName }) : monthName}
+          </Text>
+          <MonthButton
+            palette={palette}
+            icon="chevron-right"
+            label={t('Next month')}
+            disabled={monthsBack === 0}
+            onPress={() => setMonthsBack(monthsBack - 1)}
+          />
+        </View>
         <View style={styles.summaryRow}>
           <SummaryCard
             palette={palette}
@@ -87,7 +118,7 @@ export default function AnalyticsScreen() {
             iconBg={palette.successLight}
             iconColor={palette.success}
             label={t('Money In')}
-            value={`+${whole(incomeCents)}`}
+            value={`${incomeCents > 0 ? '+' : ''}${whole(incomeCents)}`}
             valueColor={palette.success}
           />
           <SummaryCard
@@ -96,7 +127,7 @@ export default function AnalyticsScreen() {
             iconBg={palette.errorLight}
             iconColor={palette.error}
             label={t('Money Out')}
-            value={`-${whole(outCents)}`}
+            value={`${outCents > 0 ? '-' : ''}${whole(outCents)}`}
             valueColor={palette.error}
           />
           <SummaryCard
@@ -115,8 +146,30 @@ export default function AnalyticsScreen() {
             {t('Spending by Category')}
           </Text>
           <View style={styles.piePlaceholder}>
-            {categorySpending.length > 0 ? (
-              <CategorySpendingBars data={categorySpending} total={totalExpenses} palette={palette} />
+            {categoriesQuery.isLoading ? (
+              <LoadingState />
+            ) : categoriesQuery.isError ? (
+              <ErrorState
+                message={walletErrorMessage(categoriesQuery.error)}
+                onRetry={() => categoriesQuery.refetch()}
+              />
+            ) : categorySpending.length > 0 ? (
+              <CategorySpendingBars
+                data={categorySpending}
+                total={totalExpenses}
+                palette={palette}
+                onPress={(id) =>
+                  router.push({
+                    pathname: '/(app)/category/[id]',
+                    params: { id, month: selected.month },
+                  })
+                }
+              />
+            ) : monthsBack > 0 ? (
+              <EmptyState
+                icon="trending-down"
+                title={t('No expenses in {month}', { month: monthName })}
+              />
             ) : (
               <EmptyState
                 icon="trending-down"
@@ -133,6 +186,33 @@ export default function AnalyticsScreen() {
         </View>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function MonthButton({
+  palette,
+  icon,
+  label,
+  disabled,
+  onPress,
+}: {
+  palette: WalletPalette;
+  icon: string;
+  label: string;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={[styles.monthBtn, { backgroundColor: palette.muted, opacity: disabled ? 0.4 : 1 }]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+    >
+      <DynamicIcon name={icon} size={24} color={palette.foreground} />
+    </Pressable>
   );
 }
 
@@ -169,6 +249,15 @@ function SummaryCard({
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { paddingHorizontal: 17, paddingBottom: 100, paddingTop: 8, gap: 16 },
+  monthRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  month: { flex: 1, textAlign: 'center', fontSize: 14, fontWeight: '600' },
+  monthBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   summaryRow: { flexDirection: 'row', gap: 10 },
   sumCard: {
     flex: 1,

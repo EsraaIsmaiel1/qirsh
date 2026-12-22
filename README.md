@@ -37,9 +37,11 @@
 **Expenses and budgets**
 - Log expenses by category, paid from the wallet or in cash ("tracking only"). A cash expense logged by mistake can be deleted.
 - Monthly budgets per category, with "budget left after this" before you confirm.
+- Home warns when a budget is 80% used or overspent.
 
 **Analytics**
-- Money in, money out and net for the month, spending by category, and a 6-month trend.
+- Money in, money out and net for any month, spending by category, and a 6-month trend.
+- Tap a category to see its expenses for that month.
 
 **Experience**
 - Full **Arabic** interface with right-to-left layout, switchable in the app.

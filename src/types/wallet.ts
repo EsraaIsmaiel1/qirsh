@@ -56,7 +56,7 @@ export interface ExpenseCategory {
   name: string;
   icon: string;
   color: string;
-  /** Spent this calendar month. */
+  /** Spent in the month asked for. */
   spentCents: number;
   /** Monthly budget, or null if the user hasn't set one. */
   budgetCents: number | null;

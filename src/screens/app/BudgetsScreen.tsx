@@ -23,6 +23,7 @@ import {
 } from '@/src/hooks/use-wallet-data';
 import { validateCategoryName, walletErrorMessage } from '@/src/services/wallet-api';
 import type { ExpenseCategory } from '@/src/types/wallet';
+import { NEAR_LIMIT } from '@/src/utils/budget';
 import { formatCents, parseAmountToCents, sanitizeAmountInput } from '@/src/utils/money';
 import type { WalletPalette } from '@/src/utils/wallet-theme';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
@@ -215,7 +216,7 @@ function BudgetRow({
   const budget = category.budgetCents;
   const ratio = budget != null && budget > 0 ? category.spentCents / budget : 0;
   const over = budget != null && category.spentCents > budget;
-  const barColor = over ? palette.error : ratio >= 0.8 ? palette.warning : palette.success;
+  const barColor = over ? palette.error : ratio >= NEAR_LIMIT ? palette.warning : palette.success;
 
   const save = async (cents: number | null) => {
     setError(null);

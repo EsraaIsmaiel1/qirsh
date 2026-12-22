@@ -230,7 +230,14 @@ export async function listTransactions(
     limit = 50,
     from,
     before,
-  }: { filter?: TransactionFilter; limit?: number; from?: string; before?: string } = {}
+    categoryId,
+  }: {
+    filter?: TransactionFilter;
+    limit?: number;
+    from?: string;
+    before?: string;
+    categoryId?: string;
+  } = {}
 ): Promise<Transaction[]> {
   const all: TransactionRow[] = [];
   while (all.length < limit) {
@@ -243,6 +250,7 @@ export async function listTransactions(
       .order('id') // keeps pages from overlapping when two rows share a time
       .range(all.length, all.length + size - 1);
     if (filter !== 'all') query = query.eq('type', filter);
+    if (categoryId) query = query.eq('category_id', categoryId);
     if (from) query = query.gte('created_at', from);
     if (before) query = query.lt('created_at', before);
 
@@ -343,11 +351,26 @@ export async function findRecipient(query: string): Promise<Contact | null> {
   };
 }
 
-/** Expense categories with this month's spending and the user's budget. */
-export async function listExpenseCategories(): Promise<ExpenseCategory[]> {
+/** First day of this month, YYYY-MM-DD. */
+export function currentMonth(): string {
+  return `${new Date().toISOString().slice(0, 7)}-01`;
+}
+
+/** Start and end of a YYYY-MM-DD month in UTC, the way monthly_totals() cuts months. */
+export function monthRange(month: string): { from: string; before: string } {
+  const start = new Date(month);
+  return {
+    from: start.toISOString(),
+    before: new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1)).toISOString(),
+  };
+}
+
+/** Expense categories with the spending in a month (this one by default) and the user's budget. */
+export async function listExpenseCategories(month = currentMonth()): Promise<ExpenseCategory[]> {
+  const { from, before } = monthRange(month);
   // RLS only returns the user's own rows when filtering out built-ins (user_id null).
   const [spending, own] = await Promise.all([
-    supabase.rpc('spending_by_category'),
+    supabase.rpc('spending_by_category', { p_from: from, p_to: before }),
     supabase.from('categories').select('id').not('user_id', 'is', null),
   ]);
   const ownIds = new Set((check(own) as { id: string }[]).map((r) => r.id));

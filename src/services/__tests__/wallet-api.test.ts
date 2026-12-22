@@ -1,6 +1,7 @@
 import { supabase } from '../supabase';
 import {
   listTransactions,
+  monthRange,
   normalizeNickname,
   topupState,
   type Topup,
@@ -35,6 +36,15 @@ describe('validateCategoryName', () => {
 
   it('accepts exactly 40 characters', () => {
     expect(validateCategoryName('x'.repeat(40), existing)).toEqual({ name: 'x'.repeat(40) });
+  });
+});
+
+describe('monthRange', () => {
+  it.each([
+    ['2026-02-01', '2026-02-01T00:00:00.000Z', '2026-03-01T00:00:00.000Z'],
+    ['2026-12-01', '2026-12-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z'],
+  ])('%p', (month, from, before) => {
+    expect(monthRange(month)).toEqual({ from, before });
   });
 });
 
@@ -102,7 +112,10 @@ describe('listTransactions', () => {
       let range: [number, number] = [0, 0];
       const query = {
         select: () => query,
-        eq: () => query,
+        eq: (column: string, value: string) => {
+          if (column !== 'user_id') filters.push(`${column} = ${value}`);
+          return query;
+        },
         order: () => query,
         gte: (column: string, value: string) => {
           filters.push(`${column} >= ${value}`);
@@ -152,6 +165,12 @@ describe('listTransactions', () => {
     expect(list).toHaveLength(1200);
     expect(filters.slice(0, 2)).toEqual(['created_at >= A', 'created_at < B']);
     expect(filters).toHaveLength(4); // both pages
+  });
+
+  it('reads one category', async () => {
+    const { filters } = fakeTable(1);
+    await listTransactions('u', { categoryId: 'food' });
+    expect(filters).toEqual(['category_id = food']);
   });
 
   it('stops at the limit', async () => {

@@ -436,6 +436,10 @@ export const AR: Record<string, string> = {
   'Save or send receipt': 'حفظ الإيصال أو إرساله',
 
   // Analytics
+  'Previous month': 'الشهر السابق',
+  'Next month': 'الشهر التالي',
+  'No expenses in {month}': 'لا توجد مصروفات في {month}',
+  '{amount} left this month': 'المتبقي {amount} هذا الشهر',
   'This month ({month})': 'هذا الشهر ({month})',
   'Money In': 'الأموال الواردة',
   'Money Out': 'الأموال الصادرة',

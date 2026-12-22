@@ -44,6 +44,8 @@ export function TransactionItem({ transaction, onPress }: TransactionItemProps) 
 
   const title = transaction.recipient ?? transaction.sender ?? transaction.category;
   const relative = timeAgo(new Date(transaction.date));
+  // Expenses are titled by category, so the note is what tells two of them apart.
+  const details = isExpense && transaction.note ? `${relative} · ${transaction.note}` : relative;
 
   return (
     <Pressable
@@ -57,7 +59,9 @@ export function TransactionItem({ transaction, onPress }: TransactionItemProps) 
         <Text style={[styles.title, { color: palette.foreground }]} numberOfLines={1}>
           {title}
         </Text>
-        <Text style={[styles.sub, { color: palette.mutedForeground }]}>{relative}</Text>
+        <Text style={[styles.sub, { color: palette.mutedForeground }]} numberOfLines={1}>
+          {details}
+        </Text>
       </View>
       <View style={styles.right}>
         <Text style={[styles.amount, { color: amountColor }]}>

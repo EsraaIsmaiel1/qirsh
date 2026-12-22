@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import {
   addExpense,
   countTransactions,
+  currentMonth,
   deleteCashExpense,
   findRecipient,
   getMonthlyTotals,
@@ -14,6 +15,7 @@ import {
   listExpenseCategories,
   listTopups,
   listTransactions,
+  monthRange,
   removeAvatar,
   removeBudget,
   sendMoney,
@@ -46,6 +48,8 @@ export const walletKeys = {
   transactionCount: (uid: string) => ['wallet', uid, 'transaction-count'] as const,
   contacts: (uid: string) => ['wallet', uid, 'contacts'] as const,
   categories: (uid: string) => ['wallet', uid, 'categories'] as const,
+  categoryTransactions: (uid: string, categoryId: string, month: string) =>
+    ['wallet', uid, 'category-transactions', categoryId, month] as const,
   monthly: (uid: string, months: number) => ['wallet', uid, 'monthly', months] as const,
   security: (uid: string) => ['wallet', uid, 'security'] as const,
   topups: (uid: string) => ['wallet', uid, 'topups'] as const,
@@ -135,11 +139,21 @@ export function useContacts() {
   });
 }
 
-export function useExpenseCategories() {
+/** Categories with what was spent in `month` (YYYY-MM-01, this month by default). */
+export function useExpenseCategories(month = currentMonth()) {
   const uid = useUserId();
   return useQuery({
-    queryKey: walletKeys.categories(uid),
-    queryFn: listExpenseCategories,
+    queryKey: [...walletKeys.categories(uid), month],
+    queryFn: () => listExpenseCategories(month),
+    enabled: !!uid,
+  });
+}
+
+export function useCategoryTransactions(categoryId: string, month: string) {
+  const uid = useUserId();
+  return useQuery({
+    queryKey: walletKeys.categoryTransactions(uid, categoryId, month),
+    queryFn: () => listTransactions(uid, { ...monthRange(month), categoryId, limit: Infinity }),
     enabled: !!uid,
   });
 }

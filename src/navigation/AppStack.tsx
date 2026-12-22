@@ -74,6 +74,7 @@ export default function AppLayout() {
         <Stack.Screen name="add-expense" />
         <Stack.Screen name="add-money" />
         <Stack.Screen name="transaction-detail/[id]" />
+        <Stack.Screen name="category/[id]" />
         <Stack.Screen name="change-pin" />
         <Stack.Screen name="two-factor-setup" />
         <Stack.Screen name="change-email" />
