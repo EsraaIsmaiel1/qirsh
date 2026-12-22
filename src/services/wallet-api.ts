@@ -38,6 +38,7 @@ const ERROR_MESSAGES: Record<string, () => string> = {
   currency_mismatch: () => t("The recipient's wallet uses a different currency."),
   insufficient_funds: () => t("You don't have enough balance for this."),
   category_not_found: () => t('That category no longer exists.'),
+  transaction_not_found: () => t('That expense no longer exists.'),
   wallet_not_found: () => t("We couldn't find your wallet. Please contact support."),
   authorization_required: () => t('Please confirm the payment with your PIN again.'),
   authorization_expired: () => t('Your PIN confirmation expired. Please try again.'),
@@ -500,6 +501,11 @@ export async function deleteCategory(categoryId: string): Promise<void> {
     );
   }
   check(await supabase.from('categories').delete().eq('id', categoryId));
+}
+
+/** Removes a logged cash expense. The database refuses anything that moved money. */
+export async function deleteCashExpense(transactionId: string): Promise<void> {
+  check(await supabase.rpc('delete_cash_expense', { p_transaction_id: transactionId }));
 }
 
 /** Permanently deletes the signed-in user's account. Needs a one-time PIN token. */

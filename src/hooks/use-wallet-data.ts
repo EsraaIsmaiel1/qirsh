@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import {
   addExpense,
   countTransactions,
+  deleteCashExpense,
   findRecipient,
   getMonthlyTotals,
   getProfile,
@@ -180,6 +181,11 @@ export function useSendMoney() {
 export function useAddExpense() {
   const refresh = useRefreshWallet();
   return useMutation({ mutationFn: addExpense, onSettled: refresh });
+}
+
+export function useDeleteCashExpense() {
+  const refresh = useRefreshWallet();
+  return useMutation({ mutationFn: deleteCashExpense, onSuccess: refresh });
 }
 
 export function useUpdateProfileName() {

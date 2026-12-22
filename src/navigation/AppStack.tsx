@@ -2,6 +2,7 @@ import { Redirect, Stack, useGlobalSearchParams, usePathname, useRouter } from '
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
+import { AppLock } from '@/src/components/AppLock';
 import { useWalletRealtime } from '@/src/hooks/use-wallet-data';
 import { useLanguageStore } from '@/src/i18n';
 import {
@@ -64,22 +65,24 @@ export default function AppLayout() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="send" />
-      <Stack.Screen name="receive" />
-      <Stack.Screen name="scan" />
-      <Stack.Screen name="add-expense" />
-      <Stack.Screen name="add-money" />
-      <Stack.Screen name="transaction-detail/[id]" />
-      <Stack.Screen name="change-pin" />
-      <Stack.Screen name="two-factor-setup" />
-      <Stack.Screen name="change-email" />
-      <Stack.Screen name="edit-profile" />
-      <Stack.Screen name="budgets" />
-      <Stack.Screen name="contacts" />
-      <Stack.Screen name="statements" />
-      <Stack.Screen name="notifications" />
-    </Stack>
+    <AppLock>
+      <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="send" />
+        <Stack.Screen name="receive" />
+        <Stack.Screen name="scan" />
+        <Stack.Screen name="add-expense" />
+        <Stack.Screen name="add-money" />
+        <Stack.Screen name="transaction-detail/[id]" />
+        <Stack.Screen name="change-pin" />
+        <Stack.Screen name="two-factor-setup" />
+        <Stack.Screen name="change-email" />
+        <Stack.Screen name="edit-profile" />
+        <Stack.Screen name="budgets" />
+        <Stack.Screen name="contacts" />
+        <Stack.Screen name="statements" />
+        <Stack.Screen name="notifications" />
+      </Stack>
+    </AppLock>
   );
 }

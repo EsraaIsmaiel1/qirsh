@@ -64,7 +64,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Allow Qirsh to use Face ID to confirm payments."
+          "faceIDPermission": "Allow Qirsh to use Face ID to unlock the app and confirm payments."
         }
       ],
       [

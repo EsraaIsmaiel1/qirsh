@@ -365,6 +365,23 @@ export const AR: Record<string, string> = {
   'Scan this QR code to send money to your wallet': 'امسح رمز QR هذا لإرسال أموال إلى محفظتك',
   'Scan this QR code to send me {amount}': 'امسح رمز QR هذا لإرسال {amount} إليّ',
   'Request an amount (optional)': 'اطلب مبلغًا محددًا (اختياري)',
+  'Lock Qirsh': 'قفل قرش',
+  'Ask for your fingerprint, face or phone passcode when you open it':
+    'طلب بصمة الإصبع أو الوجه أو رمز قفل الهاتف عند فتح التطبيق',
+  'App lock works in the Qirsh app on your phone.': 'يعمل قفل التطبيق في تطبيق قرش على هاتفك.',
+  'Set up a screen lock in your phone settings first, then try again.':
+    'فعّل قفل الشاشة من إعدادات هاتفك أولًا، ثم حاول مرة أخرى.',
+  'Confirm to lock Qirsh': 'أكّد هويتك لتفعيل قفل قرش',
+  'Unlock Qirsh': 'افتح قفل قرش',
+  'Qirsh is locked': 'قرش مقفل',
+  Unlock: 'فتح القفل',
+  'Sign in with your password instead': 'تسجيل الدخول بكلمة المرور بدلًا من ذلك',
+  'Delete expense': 'حذف المصروف',
+  'Delete this expense?': 'هل تريد حذف هذا المصروف؟',
+  'It will be removed from your history and budgets. Your balance does not change.':
+    'سيُحذف من سجلك وميزانياتك. لن يتغير رصيدك.',
+  "Couldn't delete expense": 'تعذّر حذف المصروف',
+  'That expense no longer exists.': 'هذا المصروف لم يعد موجودًا.',
   'Send to {name}': 'إرسال إلى {name}',
   Statements: 'كشوف الحساب',
   'Choose a month to save or send as a PDF.': 'اختر شهرًا لحفظه أو إرساله بصيغة PDF.',

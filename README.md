@@ -31,10 +31,11 @@
 - Send again from a contact or a past transfer.
 - **Monthly statements**: save or send any month's wallet activity as a PDF.
 - Download or share a PDF receipt for any transaction, and get a push notification when money arrives, even with the app closed.
+- **App lock**: ask for your fingerprint, face or phone passcode when Qirsh opens.
 - Optional two-factor sign-in with an authenticator app, change your email, and sign out other devices.
 
 **Expenses and budgets**
-- Log expenses by category, paid from the wallet or in cash ("tracking only").
+- Log expenses by category, paid from the wallet or in cash ("tracking only"). A cash expense logged by mistake can be deleted.
 - Monthly budgets per category, with "budget left after this" before you confirm.
 
 **Analytics**

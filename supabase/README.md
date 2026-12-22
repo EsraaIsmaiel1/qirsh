@@ -6,7 +6,7 @@
 |---|---|
 | `profiles` | One row per user: name, email, public `wallet_tag` (used on the Receive screen / QR) |
 | `wallets` | Balance in **cents** (`bigint`, can never go negative) |
-| `transactions` | Append-only ledger. A transfer writes two rows (`out` for the sender, `in` for the recipient) linked by `transfer_group` |
+| `transactions` | Append-only ledger (only cash expenses, which move no money, can be deleted). A transfer writes two rows (`out` for the sender, `in` for the recipient) linked by `transfer_group` |
 | `categories` | Built-in categories (seeded) + user-defined ones |
 | `budgets` | Monthly limit per category per user |
 | `contacts` | Saved recipients (filled automatically after a transfer) |
@@ -23,6 +23,7 @@
 | `find_recipient(query)` | Exact match on wallet tag or email → `{ id, full_name, wallet_tag }` |
 | `send_money(recipient_id, amount_cents, note?, idempotency_key?)` | Locks both wallets, checks balance + limits, moves the money, writes both ledger rows |
 | `add_expense(amount_cents, category_id, note?, deduct_from_wallet = true, idempotency_key?)` | Logs an expense, optionally paid from the wallet |
+| `delete_cash_expense(transaction_id)` | Removes one of your own cash expenses. Refuses every row that moved money |
 | `spending_by_category(from?, to?)` | Spent vs budget per category (defaults to this month) |
 | `monthly_totals(months = 6)` | In / out / expense totals per month for the Analytics chart |
 

@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { showAlert } from '@/src/components/AppAlert';
 import { Text } from '@/src/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -23,12 +23,15 @@ import {
   notificationsSupported,
   requestNotificationPermission,
 } from '@/src/services/notifications';
+import { useAppLockStore } from '@/src/store/app-lock-store';
 import { usePrefs, usePrefsStore } from '@/src/store/prefs-store';
 import {
+  confirmDeviceOwner,
   disableBiometric,
   enableBiometric,
   isBiometricAvailable,
   isBiometricEnabled,
+  isDeviceSecured,
 } from '@/src/services/biometric';
 import { authErrorMessage, useSession } from '@/src/store/session-store';
 import { formatCents, initials } from '@/src/utils/money';
@@ -44,7 +47,7 @@ export default function SettingsScreen() {
   const t = useT();
   const lang = useLanguageStore((s) => s.lang);
   const setLang = useLanguageStore((s) => s.setLang);
-  const { notificationsEnabled } = usePrefs();
+  const { notificationsEnabled, appLock } = usePrefs();
   const updatePrefs = usePrefsStore((s) => s.update);
   const [biometric, setBiometric] = useState(false);
   const profile = useProfile();
@@ -93,6 +96,26 @@ export default function SettingsScreen() {
     });
     if (!auth?.pin) return;
     setBiometric(await enableBiometric(userId, auth.pin));
+  };
+
+  const toggleAppLock = async () => {
+    if (appLock) {
+      await updatePrefs({ appLock: false });
+      return;
+    }
+    if (!(await isDeviceSecured())) {
+      showAlert(
+        t('Not available'),
+        Platform.OS === 'web'
+          ? t('App lock works in the Qirsh app on your phone.')
+          : t('Set up a screen lock in your phone settings first, then try again.')
+      );
+      return;
+    }
+    // Prove it works before relying on it.
+    if (!(await confirmDeviceOwner(t('Confirm to lock Qirsh')))) return;
+    useAppLockStore.getState().unlock();
+    await updatePrefs({ appLock: true });
   };
 
   const toggleNotifications = async () => {
@@ -291,6 +314,18 @@ export default function SettingsScreen() {
             }
             value={biometric}
             onToggle={toggleBiometric}
+          />
+          <SettingsToggleRow
+            palette={palette}
+            icon="lock"
+            title={t('Lock Qirsh')}
+            subtitle={
+              Platform.OS === 'web'
+                ? t('Not available on web')
+                : t('Ask for your fingerprint, face or phone passcode when you open it')
+            }
+            value={appLock && Platform.OS !== 'web'}
+            onToggle={toggleAppLock}
           />
           <SettingsRow
             palette={palette}

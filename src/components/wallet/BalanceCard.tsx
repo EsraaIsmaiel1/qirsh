@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Text';
 
 import { DynamicIcon } from '@/src/components/wallet/DynamicIcon';
+import { usePrefs, usePrefsStore } from '@/src/store/prefs-store';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import { formatCents } from '@/src/utils/money';
 import { useT } from '@/src/i18n';
@@ -16,7 +17,10 @@ type BalanceCardProps = {
 };
 
 export function BalanceCard({ balanceCents, currency, walletTag }: BalanceCardProps) {
-  const [visible, setVisible] = useState(true);
+  const { balanceHidden } = usePrefs();
+  const prefsReady = usePrefsStore((s) => s.ready);
+  const updatePrefs = usePrefsStore((s) => s.update);
+  const visible = prefsReady && !balanceHidden;
   const { palette } = useWalletTheme();
   const t = useT();
 
@@ -30,7 +34,7 @@ export function BalanceCard({ balanceCents, currency, walletTag }: BalanceCardPr
         <View style={styles.row}>
           <Text style={styles.label}>{t('Total Balance')}</Text>
           <Pressable
-            onPress={() => setVisible(!visible)}
+            onPress={() => void updatePrefs({ balanceHidden: visible })}
             style={styles.eyeBtn}
             accessibilityRole="button"
             accessibilityLabel={visible ? t('Hide balance') : t('Show balance')}>

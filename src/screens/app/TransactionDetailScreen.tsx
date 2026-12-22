@@ -10,7 +10,7 @@ import type { WalletPalette } from '@/src/utils/wallet-theme';
 import { GradientButton } from '@/src/components/wallet/GradientButton';
 import { Header } from '@/src/components/wallet/Header';
 import { ErrorState, LoadingState } from '@/src/components/wallet/States';
-import { useContacts, useTransactionById } from '@/src/hooks/use-wallet-data';
+import { useContacts, useDeleteCashExpense, useTransactionById } from '@/src/hooks/use-wallet-data';
 import { downloadReceipt, shareReceiptText } from '@/src/services/receipt';
 import { walletErrorMessage } from '@/src/services/wallet-api';
 import { formatCents } from '@/src/utils/money';
@@ -31,6 +31,7 @@ export default function TransactionDetailScreen() {
     transaction?.type === 'transfer' && transaction.counterpartyId
       ? contacts.data?.find((c) => c.id === transaction.counterpartyId)
       : undefined;
+  const deleteExpense = useDeleteCashExpense();
   const [busy, setBusy] = useState<'download' | 'share' | null>(null);
 
   const runReceiptAction = async (kind: 'download' | 'share', action: () => Promise<void>) => {
@@ -45,6 +46,28 @@ export default function TransactionDetailScreen() {
     } finally {
       setBusy(null);
     }
+  };
+
+  const confirmDelete = (transactionId: string) => {
+    showAlert(
+      t('Delete this expense?'),
+      t('It will be removed from your history and budgets. Your balance does not change.'),
+      [
+        { text: t('Cancel'), style: 'cancel' },
+        {
+          text: t('Delete'),
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deleteExpense.mutateAsync(transactionId);
+              router.back();
+            } catch (e) {
+              showAlert(t("Couldn't delete expense"), walletErrorMessage(e));
+            }
+          },
+        },
+      ]
+    );
   };
 
   if (query.isLoading || query.isError) {
@@ -202,6 +225,19 @@ export default function TransactionDetailScreen() {
             <Text style={[styles.actionTxt, { color: palette.foreground }]}>{t('Share')}</Text>
           </Pressable>
         </View>
+
+        {isExpense && !transaction.affectsBalance ? (
+          <Pressable
+            onPress={() => confirmDelete(transaction.id)}
+            disabled={deleteExpense.isPending}
+            style={styles.delete}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.actionTxt, { color: palette.error }]}>
+              {deleteExpense.isPending ? t('Deleting...') : t('Delete expense')}
+            </Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -279,5 +315,6 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderRadius: 16,
   },
+  delete: { alignItems: 'center', padding: 16, marginTop: 8 },
   actionTxt: { fontSize: 15, fontWeight: '700' },
 });
