@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -36,7 +36,18 @@ import { gradientStyle } from '@/src/utils/wallet-theme';
 
 type Step = 'amount' | 'contact' | 'confirm';
 
+const first = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value) ?? '';
+
+/** Opened empty, or from a pay link (QR code) with ?to=wallet_tag and maybe &amount=. */
 export default function SendMoneyScreen() {
+  const params = useLocalSearchParams<{ to?: string; amount?: string }>();
+  const to = first(params.to);
+  const amount = first(params.amount);
+  // The key starts over if another link opens while this screen is already showing.
+  return <SendMoney key={`${to} ${amount}`} to={to} linkAmount={amount} />;
+}
+
+function SendMoney({ to, linkAmount }: { to: string; linkAmount: string }) {
   const router = useRouter();
   const { palette } = useWalletTheme();
   const t = useT();
@@ -48,7 +59,7 @@ export default function SendMoneyScreen() {
   const [authorizing, setAuthorizing] = useState(false);
 
   const [step, setStep] = useState<Step>('amount');
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(() => sanitizeAmountInput(linkAmount));
   const [selected, setSelected] = useState<Contact | null>(null);
   const [search, setSearch] = useState('');
   const [searchResult, setSearchResult] = useState<Contact | null | undefined>(undefined);
@@ -66,12 +77,23 @@ export default function SendMoneyScreen() {
   const handleBack = () => {
     if (loading) return;
     if (step === 'contact') setStep('amount');
-    else if (step === 'confirm') setStep('contact');
+    else if (step === 'confirm') setStep(to ? 'amount' : 'contact');
     else router.back();
   };
 
-  const handleAmountNext = () => {
-    if (amountCents != null && !overBalance) setStep('contact');
+  const handleAmountNext = async () => {
+    if (amountCents == null || overBalance) return;
+    if (!to) {
+      setStep('contact');
+      return;
+    }
+    try {
+      const found = await findRecipient.mutateAsync(to);
+      if (found) chooseRecipient(found);
+      else showAlert(t('Search failed'), t("We couldn't find that recipient."));
+    } catch (e) {
+      showAlert(t('Search failed'), walletErrorMessage(e));
+    }
   };
 
   const chooseRecipient = (c: Contact) => {
@@ -128,6 +150,11 @@ export default function SendMoneyScreen() {
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
         <Header title={t('Send Money')} showBack onBack={handleBack} />
         <View style={styles.center}>
+          {to ? (
+            <Text style={[styles.linkTo, { color: palette.foreground }]}>
+              {t('To')} @{to}
+            </Text>
+          ) : null}
           <Text style={[styles.hint, { color: palette.mutedForeground }]}>{t('Amount to Send')}</Text>
           <View style={styles.amountRow}>
             <Text style={[styles.currency, { color: palette.mutedForeground }]}>EGP</Text>
@@ -167,8 +194,9 @@ export default function SendMoneyScreen() {
           </View>
           <GradientButton
             title={t('Continue')}
-            onPress={handleAmountNext}
+            onPress={() => void handleAmountNext()}
             disabled={amountCents == null || overBalance}
+            loading={findRecipient.isPending}
           />
         </View>
       </SafeAreaView>
@@ -273,7 +301,7 @@ export default function SendMoneyScreen() {
       <Header title={t('Confirm Transfer')} showBack onBack={handleBack} />
       <ScrollView contentContainerStyle={styles.confirmScroll} showsVerticalScrollIndicator={false}>
         <Text style={[styles.centerHint, { color: palette.mutedForeground }]}>
-          You&apos;re sending
+          {t("You're sending")}
         </Text>
         <Text style={[styles.bigAmount, { color: palette.primary }]}>
           {currency} {formatCents(amt)}
@@ -368,6 +396,7 @@ const styles = StyleSheet.create({
   sectionLabel: { fontSize: 16, fontWeight: '700', marginTop: 12 },
   safe: { flex: 1 },
   center: { flex: 1, paddingHorizontal: 17, justifyContent: 'center', paddingBottom: 40 },
+  linkTo: { textAlign: 'center', marginBottom: 16, fontSize: 16, fontWeight: '700' },
   hint: { textAlign: 'center', marginBottom: 8, fontSize: 14 },
   amountRow: {
     flexDirection: 'row',

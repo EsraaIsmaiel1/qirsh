@@ -79,6 +79,8 @@ export function useTransactions(filter: TransactionFilter = 'all', limit = 100) 
     queryKey: walletKeys.transactions(uid, filter, limit),
     queryFn: () => listTransactions(uid, { filter, limit }),
     enabled: !!uid,
+    // Asking for more rows keeps the ones on screen until they arrive (queryKey[3] is the filter).
+    placeholderData: (rows, query) => (query?.queryKey[3] === filter ? rows : undefined),
   });
 }
 

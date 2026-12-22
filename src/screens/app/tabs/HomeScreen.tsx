@@ -62,21 +62,31 @@ export default function HomeScreen() {
         }
       >
         <View style={styles.header}>
-          <View>
+          <View style={styles.headerText}>
             <Text style={[styles.greet, { color: palette.mutedForeground }]}>{greeting()}</Text>
             <Text style={[styles.name, { color: palette.foreground }]} numberOfLines={1}>
               {profile.data?.fullName || (profile.isLoading ? ' ' : t('Welcome'))}
             </Text>
           </View>
-          <Pressable
-            onPress={() => router.push('/(app)/notifications')}
-            style={[styles.bell, { backgroundColor: palette.card, borderColor: palette.border }]}
-            accessibilityRole="button"
-            accessibilityLabel={hasUnread ? t('Notifications, new activity') : t('Notifications')}
-          >
-            <DynamicIcon name="bell" size={20} color={palette.foreground} />
-            {hasUnread ? <View style={[styles.dot, { backgroundColor: palette.error }]} /> : null}
-          </Pressable>
+          <View style={styles.headerActions}>
+            <Pressable
+              onPress={() => router.push('/(app)/scan')}
+              style={[styles.bell, { backgroundColor: palette.card, borderColor: palette.border }]}
+              accessibilityRole="button"
+              accessibilityLabel={t('Scan to pay')}
+            >
+              <DynamicIcon name="scan" size={20} color={palette.foreground} />
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/(app)/notifications')}
+              style={[styles.bell, { backgroundColor: palette.card, borderColor: palette.border }]}
+              accessibilityRole="button"
+              accessibilityLabel={hasUnread ? t('Notifications, new activity') : t('Notifications')}
+            >
+              <DynamicIcon name="bell" size={20} color={palette.foreground} />
+              {hasUnread ? <View style={[styles.dot, { backgroundColor: palette.error }]} /> : null}
+            </Pressable>
+          </View>
         </View>
 
         <BalanceCard
@@ -142,6 +152,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 24,
   },
+  headerText: { flex: 1 },
+  headerActions: { flexDirection: 'row', gap: 10 },
   greet: { fontSize: 14 },
   name: { fontSize: 20, fontWeight: '800', marginTop: 4 },
   bell: {

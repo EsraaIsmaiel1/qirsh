@@ -51,6 +51,7 @@ export default function AppLayout() {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="send" />
       <Stack.Screen name="receive" />
+      <Stack.Screen name="scan" />
       <Stack.Screen name="add-expense" />
       <Stack.Screen name="add-money" />
       <Stack.Screen name="transaction-detail/[id]" />

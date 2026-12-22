@@ -56,6 +56,7 @@ const NAME_MAP: Record<string, IconName> = {
   plane: 'airplane',
   paw: 'paw',
   camera: 'camera-outline',
+  scan: 'qrcode-scan',
 };
 
 const DIRECTIONAL = new Set(['chevron-right', 'arrow-right', 'send']);

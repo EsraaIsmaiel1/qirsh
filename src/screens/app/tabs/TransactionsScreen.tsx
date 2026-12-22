@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/src/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,7 +13,7 @@ import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import { matchesSearch } from '@/src/utils/activity';
 import { t, useT } from '@/src/i18n';
 
-const RECENT = 100;
+const PAGE = 100;
 // shortcut: search reads at most this many rows; move it into the database if anyone passes it.
 const SEARCHED = 10000;
 
@@ -41,7 +41,9 @@ export default function TransactionsScreen() {
   const [search, setSearch] = useState('');
 
   const searching = search.trim().length > 0;
-  const query = useTransactions(filter, searching ? SEARCHED : RECENT);
+  const [limit, setLimit] = useState(PAGE);
+  const query = useTransactions(filter, searching ? SEARCHED : limit);
+  const loadingMore = query.isPlaceholderData;
   const list = (query.data ?? []).filter((tx) => matchesSearch(tx, search));
 
   return (
@@ -114,15 +116,22 @@ export default function TransactionsScreen() {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        onEndReached={() => {
+          // A full page means there may be older ones.
+          if (!searching && !loadingMore && query.data?.length === limit) setLimit(limit + PAGE);
+        }}
+        ListFooterComponent={
+          loadingMore && list.length > 0 ? <ActivityIndicator color={palette.primary} /> : undefined
+        }
         refreshControl={
           <RefreshControl
-            refreshing={query.isRefetching}
+            refreshing={query.isRefetching && !loadingMore}
             onRefresh={() => void query.refetch()}
             tintColor={palette.primary}
           />
         }
         ListEmptyComponent={
-          query.isLoading ? (
+          query.isLoading || loadingMore ? (
             <LoadingState />
           ) : query.isError ? (
             <ErrorState message={walletErrorMessage(query.error)} onRetry={() => query.refetch()} />
