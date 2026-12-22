@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { format } from 'date-fns';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, ScrollView, StyleSheet } from 'react-native';
@@ -14,12 +13,14 @@ import { pinWeaknessReason, setPin } from '@/src/services/security-api';
 import { walletErrorMessage } from '@/src/services/wallet-api';
 import { useSessionStore } from '@/src/store/session-store';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { formatDate, useT } from '@/src/i18n';
 
 type Step = 'current' | 'new' | 'confirm';
 
 export default function ChangePinScreen() {
   const router = useRouter();
   const { palette } = useWalletTheme();
+  const t = useT();
   const queryClient = useQueryClient();
   const userId = useSessionStore((s) => s.session?.user.id ?? '');
   const status = useSecurityStatus();
@@ -48,10 +49,10 @@ export default function ChangePinScreen() {
         await updateStoredPin(userId, pin);
         await queryClient.invalidateQueries({ queryKey: walletKeys.security(userId) });
         Alert.alert(
-          hasPin ? 'PIN changed' : 'PIN created',
+          hasPin ? t('PIN changed') : t('PIN created'),
           hasPin
-            ? 'Use your new PIN for your next payment.'
-            : 'You will be asked for this PIN before every payment.'
+            ? t('Use your new PIN for your next payment.')
+            : t('You will be asked for this PIN before every payment.')
         );
         router.back();
         return;
@@ -61,12 +62,16 @@ export default function ChangePinScreen() {
         setNewPin('');
         setStep('current');
         setError(
-          `Current PIN is wrong. ${result.attemptsLeft} ${result.attemptsLeft === 1 ? 'attempt' : 'attempts'} left.`
+          result.attemptsLeft === 1
+            ? t('Current PIN is wrong. 1 attempt left.')
+            : t('Current PIN is wrong. {count} attempts left.', { count: result.attemptsLeft })
         );
       } else if (result.error === 'pin_locked') {
         Alert.alert(
-          'PIN locked',
-          `Too many wrong attempts. Try again after ${format(result.lockedUntil, 'HH:mm')}.`
+          t('PIN locked'),
+          t('Too many wrong attempts. Try again after {time}.', {
+            time: formatDate(result.lockedUntil, 'HH:mm'),
+          })
         );
         router.back();
       }
@@ -93,7 +98,7 @@ export default function ChangePinScreen() {
         return;
       }
       if (hasPin && pin === currentPin) {
-        setError('Your new PIN must be different from the current one.');
+        setError(t('Your new PIN must be different from the current one.'));
         return;
       }
       setNewPin(pin);
@@ -103,7 +108,7 @@ export default function ChangePinScreen() {
     if (pin !== newPin) {
       setNewPin('');
       setStep('new');
-      setError("PINs didn't match. Please choose your new PIN again.");
+      setError(t("PINs didn't match. Please choose your new PIN again."));
       return;
     }
     void save(pin);
@@ -111,22 +116,22 @@ export default function ChangePinScreen() {
 
   const title =
     step === 'current'
-      ? 'Enter current PIN'
+      ? t('Enter current PIN')
       : step === 'new'
         ? hasPin
-          ? 'Choose a new PIN'
-          : 'Create your payment PIN'
-        : 'Confirm your PIN';
+          ? t('Choose a new PIN')
+          : t('Create your payment PIN')
+        : t('Confirm your PIN');
   const subtitle =
     step === 'current'
-      ? 'To change your PIN, first confirm the one you use now.'
+      ? t('To change your PIN, first confirm the one you use now.')
       : step === 'new'
-        ? "6 digits. Avoid easy ones like 123456 or your birth year."
-        : 'Enter the same 6 digits again.';
+        ? t('6 digits. Avoid easy ones like 123456 or your birth year.')
+        : t('Enter the same 6 digits again.');
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-      <Header title={hasPin ? 'Change PIN' : 'Set PIN'} showBack onBack={handleBack} />
+      <Header title={hasPin ? t('Change PIN') : t('Set PIN')} showBack onBack={handleBack} />
       {status.isLoading ? (
         <LoadingState />
       ) : status.isError ? (

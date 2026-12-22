@@ -1,32 +1,45 @@
 import type { Transaction } from '@/src/types/wallet';
 
 import { formatCents, formatMoney } from './money';
+import { t } from '@/src/i18n';
 
 /** Turns a ledger row into a one-line activity message for the notifications feed. */
 export function activityText(tx: Transaction): { title: string; body: string } {
   const amount = formatMoney(tx.amountCents, tx.currency);
   if (tx.type === 'transfer' && tx.direction === 'in') {
     return {
-      title: 'Money received',
-      body: `${tx.sender ?? 'Someone'} sent you ${amount}.`,
+      title: t('Money received'),
+      body: tx.sender
+        ? t('{name} sent you {amount}.', { name: tx.sender, amount })
+        : t('Someone sent you {amount}.', { amount }),
     };
   }
   if (tx.type === 'transfer') {
     return {
-      title: 'Money sent',
-      body: `You sent ${amount} to ${tx.recipient ?? 'a contact'}.`,
+      title: t('Money sent'),
+      body: tx.recipient
+        ? t('You sent {amount} to {name}.', { amount, name: tx.recipient })
+        : t('You sent {amount} to a contact.', { amount }),
     };
   }
   if (tx.type === 'income') {
     return {
-      title: 'Money added',
-      body: `${amount} was added to your wallet.`,
+      title: t('Money added'),
+      body: t('{amount} was added to your wallet.', { amount }),
     };
   }
   return {
-    title: tx.affectsBalance ? 'Expense paid' : 'Cash expense logged',
-    body: `${amount} on ${tx.category}${tx.affectsBalance ? ' from your wallet' : ''}.`,
+    title: tx.affectsBalance ? t('Expense paid') : t('Cash expense logged'),
+    body: tx.affectsBalance
+      ? t('{amount} on {category} from your wallet.', { amount, category: tx.category })
+      : t('{amount} on {category}.', { amount, category: tx.category }),
   };
+}
+
+export function statusLabel(status: Transaction['status']): string {
+  if (status === 'pending') return t('Pending');
+  if (status === 'failed') return t('Failed');
+  return t('Completed');
 }
 
 /** True when there is incoming money newer than the last time the notifications screen was opened. */

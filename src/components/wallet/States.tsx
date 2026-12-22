@@ -4,6 +4,7 @@ import { Text } from '@/src/components/ui/Text';
 
 import { DynamicIcon } from '@/src/components/wallet/DynamicIcon';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { useT } from '@/src/i18n';
 
 export function LoadingState({ label }: { label?: string }) {
   const { palette } = useWalletTheme();
@@ -17,12 +18,13 @@ export function LoadingState({ label }: { label?: string }) {
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   const { palette } = useWalletTheme();
+  const t = useT();
   return (
     <View style={styles.wrap}>
       <View style={[styles.icon, { backgroundColor: palette.errorLight }]}>
         <DynamicIcon name="alert-circle" size={32} color={palette.error} />
       </View>
-      <Text style={[styles.title, { color: palette.foreground }]}>Couldn&apos;t load this</Text>
+      <Text style={[styles.title, { color: palette.foreground }]}>{t("Couldn't load this")}</Text>
       <Text style={[styles.sub, { color: palette.mutedForeground }]}>{message}</Text>
       {onRetry ? (
         <Pressable
@@ -30,7 +32,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
           style={[styles.retry, { backgroundColor: palette.muted }]}
           accessibilityRole="button"
         >
-          <Text style={{ color: palette.foreground, fontWeight: '700' }}>Try again</Text>
+          <Text style={{ color: palette.foreground, fontWeight: '700' }}>{t('Try again')}</Text>
         </Pressable>
       ) : null}
     </View>

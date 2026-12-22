@@ -6,6 +6,7 @@ import { Text } from '@/src/components/ui/Text';
 import { DynamicIcon } from '@/src/components/wallet/DynamicIcon';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import { formatCents } from '@/src/utils/money';
+import { useT } from '@/src/i18n';
 
 type BalanceCardProps = {
   /** undefined while loading */
@@ -17,6 +18,7 @@ type BalanceCardProps = {
 export function BalanceCard({ balanceCents, currency, walletTag }: BalanceCardProps) {
   const [visible, setVisible] = useState(true);
   const { palette } = useWalletTheme();
+  const t = useT();
 
   const formatted = balanceCents == null ? '—' : formatCents(balanceCents);
 
@@ -30,12 +32,12 @@ export function BalanceCard({ balanceCents, currency, walletTag }: BalanceCardPr
       <View style={styles.deco2} />
       <View style={styles.inner}>
         <View style={styles.row}>
-          <Text style={styles.label}>Total Balance</Text>
+          <Text style={styles.label}>{t('Total Balance')}</Text>
           <Pressable
             onPress={() => setVisible(!visible)}
             style={styles.eyeBtn}
             accessibilityRole="button"
-            accessibilityLabel={visible ? 'Hide balance' : 'Show balance'}>
+            accessibilityLabel={visible ? t('Hide balance') : t('Show balance')}>
             <DynamicIcon name={visible ? 'eye' : 'eye-off'} size={18} color="rgba(255,255,255,0.95)" />
           </Pressable>
         </View>
@@ -43,7 +45,7 @@ export function BalanceCard({ balanceCents, currency, walletTag }: BalanceCardPr
           {visible ? `${currency} ${formatted}` : '••••••'}
         </Text>
         <View style={styles.walletRow}>
-          <Text style={styles.walletLabel}>Wallet ID:</Text>
+          <Text style={styles.walletLabel}>{t('Wallet ID:')}</Text>
           <Text style={styles.walletId}>{walletTag ? `@${walletTag}` : '—'}</Text>
         </View>
       </View>

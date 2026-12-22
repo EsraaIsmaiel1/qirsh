@@ -17,6 +17,7 @@ import { DynamicIcon } from '@/src/components/wallet/DynamicIcon';
 import { GradientButton } from '@/src/components/wallet/GradientButton';
 import { authErrorMessage, useSession } from '@/src/store/session-store';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { useIsRTL, useT } from '@/src/i18n';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
@@ -25,6 +26,8 @@ export default function RegisterScreen() {
   const router = useRouter();
   const { signUp } = useSession();
   const { palette } = useWalletTheme();
+  const t = useT();
+  const rtl = useIsRTL();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -35,14 +38,14 @@ export default function RegisterScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const validate = (): string | null => {
-    if (name.trim().length < 2) return 'Please enter your full name.';
-    if (!EMAIL_RE.test(email.trim())) return 'Please enter a valid email address.';
+    if (name.trim().length < 2) return t('Please enter your full name.');
+    if (!EMAIL_RE.test(email.trim())) return t('Please enter a valid email address.');
     if (password.length < MIN_PASSWORD)
-      return `Password must be at least ${MIN_PASSWORD} characters.`;
+      return t('Password must be at least {count} characters.', { count: MIN_PASSWORD });
     if (!/[A-Za-z]/.test(password) || !/\d/.test(password))
-      return 'Password must contain at least one letter and one number.';
-    if (password !== confirm) return 'Passwords do not match.';
-    if (!terms) return 'Please accept the Terms of Service and Privacy Policy.';
+      return t('Password must contain at least one letter and one number.');
+    if (password !== confirm) return t('Passwords do not match.');
+    if (!terms) return t('Please accept the Terms of Service and Privacy Policy.');
     return null;
   };
 
@@ -57,8 +60,10 @@ export default function RegisterScreen() {
       const { needsEmailConfirmation } = await signUp(name, email, password);
       if (needsEmailConfirmation) {
         Alert.alert(
-          'Check your email',
-          `We sent a confirmation link to ${email.trim()}. Confirm it, then sign in.`
+          t('Check your email'),
+          t('We sent a confirmation link to {email}. Confirm it, then sign in.', {
+            email: email.trim(),
+          })
         );
         router.replace('/(auth)/login');
       } else {
@@ -92,28 +97,28 @@ export default function RegisterScreen() {
               onPress={() => router.back()}
               style={styles.backBtn}
               accessibilityRole="button"
-              accessibilityLabel="Back"
+              accessibilityLabel={t('Back')}
             >
-              <Text style={{ color: '#fff', fontSize: 22 }}>←</Text>
+              <Text style={{ color: '#fff', fontSize: 22 }}>{rtl ? '→' : '←'}</Text>
             </Pressable>
-            <Text style={styles.heroTitle}>Create Account</Text>
-            <Text style={styles.heroSub}>Join us and start managing your finances</Text>
+            <Text style={styles.heroTitle}>{t('Create Account')}</Text>
+            <Text style={styles.heroSub}>{t('Join us and start managing your finances')}</Text>
           </LinearGradient>
 
           <View style={styles.form}>
-            <Text style={[styles.label, { color: palette.foreground }]}>Full Name</Text>
+            <Text style={[styles.label, { color: palette.foreground }]}>{t('Full Name')}</Text>
             <View style={[styles.inputRow, { backgroundColor: palette.muted }]}>
               <DynamicIcon name="user" size={20} color={palette.mutedForeground} />
               <TextInput
                 value={name}
                 onChangeText={setName}
-                placeholder="John Doe"
+                placeholder={t('John Doe')}
                 placeholderTextColor={palette.mutedForeground}
                 style={[styles.input, { color: palette.foreground }]}
               />
             </View>
 
-            <Text style={[styles.label, { color: palette.foreground }]}>Email</Text>
+            <Text style={[styles.label, { color: palette.foreground }]}>{t('Email')}</Text>
             <View style={[styles.inputRow, { backgroundColor: palette.muted }]}>
               <DynamicIcon name="mail" size={20} color={palette.mutedForeground} />
               <TextInput
@@ -127,13 +132,13 @@ export default function RegisterScreen() {
               />
             </View>
 
-            <Text style={[styles.label, { color: palette.foreground }]}>Password</Text>
+            <Text style={[styles.label, { color: palette.foreground }]}>{t('Password')}</Text>
             <View style={[styles.inputRow, { backgroundColor: palette.muted }]}>
               <DynamicIcon name="lock" size={20} color={palette.mutedForeground} />
               <TextInput
                 value={password}
                 onChangeText={setPassword}
-                placeholder="Create a password"
+                placeholder={t('Create a password')}
                 placeholderTextColor={palette.mutedForeground}
                 secureTextEntry={!showPassword}
                 style={[styles.input, { color: palette.foreground, flex: 1 }]}
@@ -147,13 +152,13 @@ export default function RegisterScreen() {
               </Pressable>
             </View>
 
-            <Text style={[styles.label, { color: palette.foreground }]}>Confirm Password</Text>
+            <Text style={[styles.label, { color: palette.foreground }]}>{t('Confirm Password')}</Text>
             <View style={[styles.inputRow, { backgroundColor: palette.muted }]}>
               <DynamicIcon name="lock" size={20} color={palette.mutedForeground} />
               <TextInput
                 value={confirm}
                 onChangeText={setConfirm}
-                placeholder="Confirm your password"
+                placeholder={t('Confirm your password')}
                 placeholderTextColor={palette.mutedForeground}
                 secureTextEntry={!showPassword}
                 style={[styles.input, { color: palette.foreground }]}
@@ -180,7 +185,7 @@ export default function RegisterScreen() {
                 ) : null}
               </View>
               <Text style={[styles.termsText, { color: palette.mutedForeground }]}>
-                I agree to the Terms of Service and Privacy Policy
+                {t('I agree to the Terms of Service and Privacy Policy')}
               </Text>
             </Pressable>
 
@@ -191,7 +196,7 @@ export default function RegisterScreen() {
             ) : null}
 
             <GradientButton
-              title={loading ? 'Creating Account...' : 'Create Account'}
+              title={loading ? t('Creating Account...') : t('Create Account')}
               onPress={handleRegister}
               loading={loading}
               disabled={!name.trim() || !email.trim() || !password || !confirm}
@@ -199,11 +204,11 @@ export default function RegisterScreen() {
 
             <View style={styles.signupRow}>
               <Text style={{ color: palette.mutedForeground, fontSize: 14 }}>
-                Already have an account?{' '}
+                {t('Already have an account?')}{' '}
               </Text>
               <Pressable onPress={() => router.push('/(auth)/login')}>
                 <Text style={{ color: palette.primary, fontWeight: '700', fontSize: 14 }}>
-                  Sign In
+                  {t('Sign In')}
                 </Text>
               </Pressable>
             </View>

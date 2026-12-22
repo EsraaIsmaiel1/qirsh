@@ -9,6 +9,7 @@ import { GradientButton } from '@/src/components/wallet/GradientButton';
 import { Header } from '@/src/components/wallet/Header';
 import { authErrorMessage, useSession } from '@/src/store/session-store';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { useT } from '@/src/i18n';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -17,6 +18,7 @@ export default function ForgotPasswordScreen() {
   const params = useLocalSearchParams<{ email?: string }>();
   const { requestPasswordReset } = useSession();
   const { palette } = useWalletTheme();
+  const t = useT();
   const [email, setEmail] = useState(typeof params.email === 'string' ? params.email : '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-      <Header title="Reset password" showBack />
+      <Header title={t('Reset password')} showBack />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -52,29 +54,32 @@ export default function ForgotPasswordScreen() {
 
           {sentTo ? (
             <>
-              <Text style={[styles.h2, { color: palette.foreground }]}>Check your email</Text>
+              <Text style={[styles.h2, { color: palette.foreground }]}>{t('Check your email')}</Text>
               <Text style={[styles.muted, { color: palette.mutedForeground }]}>
-                If an account exists for {sentTo}, we sent a link to reset your password. Open it
-                on this device to choose a new one. The link expires in an hour.
+                {t(
+                  'If an account exists for {email}, we sent a link to reset your password. Open it on this device to choose a new one. The link expires in an hour.',
+                  { email: sentTo }
+                )}
               </Text>
-              <GradientButton title="Back to sign in" onPress={() => router.back()} />
+              <GradientButton title={t('Back to sign in')} onPress={() => router.back()} />
               <Text
                 onPress={() => setSentTo(null)}
                 style={[styles.link, { color: palette.primary }]}
                 accessibilityRole="button"
               >
-                Use a different email
+                {t('Use a different email')}
               </Text>
             </>
           ) : (
             <>
-              <Text style={[styles.h2, { color: palette.foreground }]}>Forgot your password?</Text>
+              <Text style={[styles.h2, { color: palette.foreground }]}>{t('Forgot your password?')}</Text>
               <Text style={[styles.muted, { color: palette.mutedForeground }]}>
-                Enter the email you signed up with and we&apos;ll send you a link to choose a new
-                password.
+                {t(
+                  "Enter the email you signed up with and we'll send you a link to choose a new password."
+                )}
               </Text>
 
-              <Text style={[styles.label, { color: palette.foreground }]}>Email</Text>
+              <Text style={[styles.label, { color: palette.foreground }]}>{t('Email')}</Text>
               <View style={[styles.inputRow, { backgroundColor: palette.muted }]}>
                 <DynamicIcon name="mail" size={20} color={palette.mutedForeground} />
                 <TextInput
@@ -98,7 +103,7 @@ export default function ForgotPasswordScreen() {
               ) : null}
 
               <GradientButton
-                title={loading ? 'Sending...' : 'Send reset link'}
+                title={loading ? t('Sending...') : t('Send reset link')}
                 onPress={handleSend}
                 loading={loading}
                 disabled={!valid}

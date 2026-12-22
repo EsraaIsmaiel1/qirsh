@@ -2,6 +2,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Text';
 
 import { QirshMark } from '@/src/components/brand/QirshMark';
+import { t } from '@/src/i18n';
 
 /** Shown while the session loads. Nile background in both themes, like the app icon. */
 export function WalletSplashView() {
@@ -11,7 +12,7 @@ export function WalletSplashView() {
         <QirshMark size={96} body="#FAF6EC" dots="#F0B341" />
         <Text style={styles.title}>Qirsh</Text>
         <Text style={styles.subtitle}>Every qirsh counts · كل قرش بيفرق</Text>
-        <ActivityIndicator color="#FAF6EC" style={styles.spinner} accessibilityLabel="Loading" />
+        <ActivityIndicator color="#FAF6EC" style={styles.spinner} accessibilityLabel={t('Loading')} />
       </View>
     </View>
   );

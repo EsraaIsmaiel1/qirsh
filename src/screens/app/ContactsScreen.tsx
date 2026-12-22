@@ -25,16 +25,18 @@ import { normalizeNickname, walletErrorMessage } from '@/src/services/wallet-api
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import type { Contact } from '@/src/types/wallet';
 import type { WalletPalette } from '@/src/utils/wallet-theme';
+import { t, useT } from '@/src/i18n';
 
 export default function ContactsScreen() {
   const { palette } = useWalletTheme();
+  useT();
   const contacts = useContacts();
   const [editingId, setEditingId] = useState<string | null>(null);
   const list = contacts.data ?? [];
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-      <Header title="Contacts" showBack />
+      <Header title={t('Contacts')} showBack />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -63,8 +65,8 @@ export default function ContactsScreen() {
           ) : list.length === 0 ? (
             <EmptyState
               icon="users"
-              title="No contacts yet"
-              subtitle="People you send money to are saved here automatically."
+              title={t('No contacts yet')}
+              subtitle={t('People you send money to are saved here automatically.')}
             />
           ) : (
             <View
@@ -127,25 +129,25 @@ function AddContact({ palette, saved }: { palette: WalletPalette; saved: Contact
         { backgroundColor: palette.card, borderColor: palette.border },
       ]}
     >
-      <Text style={[styles.addTitle, { color: palette.foreground }]}>Add a contact</Text>
+      <Text style={[styles.addTitle, { color: palette.foreground }]}>{t('Add a contact')}</Text>
       <View style={styles.searchRow}>
         <View style={[styles.searchWrap, { backgroundColor: palette.muted }]}>
           <DynamicIcon name="search" size={20} color={palette.mutedForeground} />
           <TextInput
             value={query}
-            onChangeText={(t) => {
-              setQuery(t);
+            onChangeText={(text) => {
+              setQuery(text);
               setResult(undefined);
               setError(null);
             }}
             onSubmitEditing={search}
-            placeholder="@wallet_id or email"
+            placeholder={t('@wallet_id or email')}
             placeholderTextColor={palette.mutedForeground}
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="email-address"
             returnKeyType="search"
-            accessibilityLabel="Wallet ID or email to add"
+            accessibilityLabel={t('Wallet ID or email to add')}
             style={[styles.input, { color: palette.foreground }]}
           />
         </View>
@@ -159,14 +161,14 @@ function AddContact({ palette, saved }: { palette: WalletPalette; saved: Contact
           accessibilityRole="button"
         >
           <Text style={[styles.btnText, { color: palette.primaryForeground }]}>
-            {find.isPending ? '...' : 'Find'}
+            {find.isPending ? '...' : t('Find')}
           </Text>
         </Pressable>
       </View>
 
       {result === null ? (
         <Text style={[styles.hint, { color: palette.mutedForeground }]}>
-          No Qirsh user has that wallet ID or email.
+          {t('No Qirsh user has that wallet ID or email.')}
         </Text>
       ) : result ? (
         <View style={styles.rowHead}>
@@ -178,7 +180,7 @@ function AddContact({ palette, saved }: { palette: WalletPalette; saved: Contact
             <Text style={[styles.sub, { color: palette.mutedForeground }]}>@{result.walletTag}</Text>
           </View>
           {alreadySaved ? (
-            <Text style={[styles.sub, { color: palette.mutedForeground }]}>Already saved</Text>
+            <Text style={[styles.sub, { color: palette.mutedForeground }]}>{t('Already saved')}</Text>
           ) : (
             <Pressable
               onPress={() => add(result)}
@@ -190,7 +192,7 @@ function AddContact({ palette, saved }: { palette: WalletPalette; saved: Contact
               accessibilityRole="button"
             >
               <Text style={[styles.btnText, { color: palette.primaryForeground }]}>
-                {save.isPending ? 'Saving...' : 'Save'}
+                {save.isPending ? t('Saving...') : t('Save')}
               </Text>
             </Pressable>
           )}
@@ -267,7 +269,7 @@ function ContactRow({
         onPress={onToggle}
         style={styles.rowHead}
         accessibilityRole="button"
-        accessibilityLabel={`Edit ${contact.name}`}
+        accessibilityLabel={t('Edit {name}', { name: contact.name })}
         accessibilityState={{ expanded: editing }}
       >
         <Avatar text={contact.avatar} palette={palette} />
@@ -292,17 +294,17 @@ function ContactRow({
         <View style={styles.editor}>
           <TextInput
             value={nickname}
-            onChangeText={(t) => {
-              setNickname(t);
+            onChangeText={(text) => {
+              setNickname(text);
               setError(null);
             }}
-            placeholder={contact.fullName || 'Nickname'}
+            placeholder={contact.fullName || t('Nickname')}
             placeholderTextColor={palette.mutedForeground}
             maxLength={60}
             autoFocus
             returnKeyType="done"
             onSubmitEditing={saveName}
-            accessibilityLabel={`Nickname for ${contact.fullName || contact.name}`}
+            accessibilityLabel={t('Nickname for {name}', { name: contact.fullName || contact.name })}
             style={[
               styles.input,
               styles.nickInput,
@@ -325,7 +327,11 @@ function ContactRow({
               accessibilityRole="button"
             >
               <Text style={[styles.btnText, { color: confirmRemove ? '#fff' : palette.error }]}>
-                {remove.isPending ? 'Removing...' : confirmRemove ? 'Tap again to remove' : 'Remove'}
+                {remove.isPending
+                ? t('Removing...')
+                : confirmRemove
+                  ? t('Tap again to remove')
+                  : t('Remove')}
               </Text>
             </Pressable>
             <Pressable
@@ -339,7 +345,7 @@ function ContactRow({
               accessibilityRole="button"
             >
               <Text style={[styles.btnText, { color: palette.primaryForeground }]}>
-                {rename.isPending ? 'Saving...' : 'Save nickname'}
+                {rename.isPending ? t('Saving...') : t('Save nickname')}
               </Text>
             </Pressable>
           </View>

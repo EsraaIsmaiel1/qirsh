@@ -1,4 +1,3 @@
-import { format } from 'date-fns';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -14,11 +13,14 @@ import { downloadReceipt, shareReceiptText } from '@/src/services/receipt';
 import { walletErrorMessage } from '@/src/services/wallet-api';
 import { formatCents } from '@/src/utils/money';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { formatDate, useT } from '@/src/i18n';
+import { statusLabel } from '@/src/utils/activity';
 
 export default function TransactionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { palette } = useWalletTheme();
+  const t = useT();
   const query = useTransactionById(id);
   const transaction = query.data;
   const [busy, setBusy] = useState<'download' | 'share' | null>(null);
@@ -29,8 +31,8 @@ export default function TransactionDetailScreen() {
       await action();
     } catch (e) {
       Alert.alert(
-        "Couldn't create receipt",
-        e instanceof Error && e.message ? e.message : 'Please try again.'
+        t("Couldn't create receipt"),
+        e instanceof Error && e.message ? e.message : t('Please try again.')
       );
     } finally {
       setBusy(null);
@@ -40,7 +42,7 @@ export default function TransactionDetailScreen() {
   if (query.isLoading || query.isError) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-        <Header title="Transaction Details" showBack onBack={() => router.back()} />
+        <Header title={t('Transaction Details')} showBack onBack={() => router.back()} />
         {query.isLoading ? (
           <LoadingState />
         ) : (
@@ -53,9 +55,9 @@ export default function TransactionDetailScreen() {
   if (!transaction) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-        <Header title="Transaction Details" showBack onBack={() => router.back()} />
+        <Header title={t('Transaction Details')} showBack onBack={() => router.back()} />
         <View style={styles.empty}>
-          <Text style={{ color: palette.mutedForeground }}>Transaction not found</Text>
+          <Text style={{ color: palette.mutedForeground }}>{t('Transaction not found')}</Text>
         </View>
       </SafeAreaView>
     );
@@ -81,7 +83,7 @@ export default function TransactionDetailScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-      <Header title="Transaction Details" showBack onBack={() => router.back()} />
+      <Header title={t('Transaction Details')} showBack onBack={() => router.back()} />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.iconCenter}>
           <View style={[styles.statusCircle, { backgroundColor: statusBg }]}>
@@ -103,51 +105,51 @@ export default function TransactionDetailScreen() {
         <View style={styles.badgeWrap}>
           <View style={[styles.badge, { backgroundColor: statusBg }]}>
             <Text style={[styles.badgeText, { color: statusColor }]}>
-              {transaction.status.charAt(0).toUpperCase() + transaction.status.slice(1)}
+              {statusLabel(transaction.status)}
             </Text>
           </View>
         </View>
 
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <Row label="Category" palette={palette}>
+          <Row label={t('Category')} palette={palette}>
             <View style={styles.rowVal}>
               <DynamicIcon name={transaction.icon} size={18} color={palette.foreground} />
               <Text style={[styles.val, { color: palette.foreground }]}>{transaction.category}</Text>
             </View>
           </Row>
           {transaction.recipient ? (
-            <Row label="To" palette={palette}>
+            <Row label={t('To')} palette={palette}>
               <Text style={[styles.val, { color: palette.foreground }]}>{transaction.recipient}</Text>
             </Row>
           ) : null}
           {transaction.sender ? (
-            <Row label="From" palette={palette}>
+            <Row label={t('From')} palette={palette}>
               <Text style={[styles.val, { color: palette.foreground }]}>{transaction.sender}</Text>
             </Row>
           ) : null}
           {!transaction.affectsBalance ? (
-            <Row label="Paid with" palette={palette}>
-              <Text style={[styles.val, { color: palette.foreground }]}>Cash (tracking only)</Text>
+            <Row label={t('Paid with')} palette={palette}>
+              <Text style={[styles.val, { color: palette.foreground }]}>{t('Cash (tracking only)')}</Text>
             </Row>
           ) : null}
-          <Row label="Date" palette={palette}>
+          <Row label={t('Date')} palette={palette}>
             <Text style={[styles.val, { color: palette.foreground }]}>
-              {format(new Date(transaction.date), 'MMM dd, yyyy')}
+              {formatDate(new Date(transaction.date), 'MMM dd, yyyy')}
             </Text>
           </Row>
-          <Row label="Time" palette={palette}>
+          <Row label={t('Time')} palette={palette}>
             <Text style={[styles.val, { color: palette.foreground }]}>
-              {format(new Date(transaction.date), 'hh:mm a')}
+              {formatDate(new Date(transaction.date), 'hh:mm a')}
             </Text>
           </Row>
-          <Row label="Transaction ID" palette={palette} last={!transaction.note}>
+          <Row label={t('Transaction ID')} palette={palette} last={!transaction.note}>
             <Text style={[styles.mono, { color: palette.foreground }]}>
               {transaction.id.slice(0, 8).toUpperCase()}
             </Text>
           </Row>
           {transaction.note ? (
             <View style={[styles.noteBlock, { borderTopColor: palette.border }]}>
-              <Text style={[styles.noteLabel, { color: palette.mutedForeground }]}>Note</Text>
+              <Text style={[styles.noteLabel, { color: palette.mutedForeground }]}>{t('Note')}</Text>
               <Text style={[styles.noteText, { color: palette.foreground }]}>{transaction.note}</Text>
             </View>
           ) : null}
@@ -159,26 +161,26 @@ export default function TransactionDetailScreen() {
             disabled={busy !== null}
             style={[styles.actionBtn, { backgroundColor: palette.muted }]}
             accessibilityRole="button"
-            accessibilityLabel="Download receipt as PDF">
+            accessibilityLabel={t('Download receipt as PDF')}>
             {busy === 'download' ? (
               <ActivityIndicator color={palette.foreground} />
             ) : (
               <DynamicIcon name="download" size={20} color={palette.foreground} />
             )}
-            <Text style={[styles.actionTxt, { color: palette.foreground }]}>Download</Text>
+            <Text style={[styles.actionTxt, { color: palette.foreground }]}>{t('Download')}</Text>
           </Pressable>
           <Pressable
             onPress={() => runReceiptAction('share', () => shareReceiptText(transaction))}
             disabled={busy !== null}
             style={[styles.actionBtn, { backgroundColor: palette.muted }]}
             accessibilityRole="button"
-            accessibilityLabel="Share receipt">
+            accessibilityLabel={t('Share receipt')}>
             {busy === 'share' ? (
               <ActivityIndicator color={palette.foreground} />
             ) : (
               <DynamicIcon name="share" size={20} color={palette.foreground} />
             )}
-            <Text style={[styles.actionTxt, { color: palette.foreground }]}>Share</Text>
+            <Text style={[styles.actionTxt, { color: palette.foreground }]}>{t('Share')}</Text>
           </Pressable>
         </View>
       </ScrollView>
@@ -241,7 +243,7 @@ const styles = StyleSheet.create({
   },
   rowValueSlot: { flex: 1, alignItems: 'flex-end' },
   label: { fontSize: 14 },
-  val: { fontSize: 14, fontWeight: '700', textAlign: 'right', flexShrink: 1 },
+  val: { fontSize: 14, fontWeight: '700', flexShrink: 1 },
   rowVal: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   mono: { fontFamily: 'monospace', fontSize: 12, fontWeight: '600' },
   noteBlock: { paddingTop: 16, marginTop: 8, borderTopWidth: StyleSheet.hairlineWidth },

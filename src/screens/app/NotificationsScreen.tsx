@@ -1,4 +1,3 @@
-import { formatDistanceToNow } from 'date-fns';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -15,10 +14,12 @@ import type { Transaction } from '@/src/types/wallet';
 import { activityText } from '@/src/utils/activity';
 import type { WalletPalette } from '@/src/utils/wallet-theme';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { t, timeAgo, useT } from '@/src/i18n';
 
 export default function NotificationsScreen() {
   const router = useRouter();
   const { palette } = useWalletTheme();
+  const t = useT();
   const query = useTransactions('all', 30);
   const update = usePrefsStore((s) => s.update);
   // Captured once so items stay highlighted while the screen is open.
@@ -33,7 +34,7 @@ export default function NotificationsScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-      <Header title="Notifications" showBack />
+      <Header title={t('Notifications')} showBack />
       {query.isLoading ? (
         <LoadingState />
       ) : query.isError ? (
@@ -41,8 +42,8 @@ export default function NotificationsScreen() {
       ) : list.length === 0 ? (
         <EmptyState
           icon="bell"
-          title="No activity yet"
-          subtitle="Money you send, receive or spend will show up here."
+          title={t('No activity yet')}
+          subtitle={t('Money you send, receive or spend will show up here.')}
         />
       ) : (
         <ScrollView
@@ -103,7 +104,7 @@ function ActivityRow({
         pressed && { opacity: 0.85 },
       ]}
       accessibilityRole="button"
-      accessibilityLabel={`${unread ? 'New. ' : ''}${title}. ${body}`}
+      accessibilityLabel={`${unread ? t('New.') + ' ' : ''}${title}. ${body}`}
     >
       <View style={[styles.icon, { backgroundColor: `${tint}22` }]}>
         <DynamicIcon
@@ -123,7 +124,7 @@ function ActivityRow({
           {body}
         </Text>
         <Text style={[styles.time, { color: palette.mutedForeground }]}>
-          {formatDistanceToNow(new Date(tx.date), { addSuffix: true })}
+          {timeAgo(new Date(tx.date))}
         </Text>
       </View>
     </Pressable>

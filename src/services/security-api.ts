@@ -1,6 +1,7 @@
 /** Payment PIN calls. The PIN is hashed and checked on the server (see supabase/migrations). */
 import { supabase } from './supabase';
 import { WalletApiError, walletErrorMessage } from './wallet-api';
+import { t } from '@/src/i18n';
 
 export type SecurityStatus = { hasPin: boolean; lockedUntil: Date | null };
 
@@ -14,10 +15,10 @@ export const PIN_LENGTH = 6;
 
 /** Same rules as public.pin_is_weak() on the server. */
 export function pinWeaknessReason(pin: string): string | null {
-  if (!/^\d{6}$/.test(pin)) return 'PIN must be 6 digits.';
-  if (/^(\d)\1{5}$/.test(pin)) return "Don't use the same digit six times.";
+  if (!/^\d{6}$/.test(pin)) return t('PIN must be 6 digits.');
+  if (/^(\d)\1{5}$/.test(pin)) return t("Don't use the same digit six times.");
   if ('01234567890'.includes(pin) || '09876543210'.includes(pin)) {
-    return "Don't use a simple sequence like 123456.";
+    return t("Don't use a simple sequence like 123456.");
   }
   return null;
 }
@@ -43,7 +44,7 @@ function parse(raw: RawPinResult): PinResult {
 
 function fail(error: { message: string }): never {
   if (error.message.includes('pin_too_weak')) {
-    throw new WalletApiError('That PIN is too easy to guess. Choose another one.', 'pin_too_weak');
+    throw new WalletApiError(t('That PIN is too easy to guess. Choose another one.'), 'pin_too_weak');
   }
   throw new WalletApiError(walletErrorMessage(new Error(error.message)));
 }

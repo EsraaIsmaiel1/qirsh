@@ -1,4 +1,3 @@
-import { format } from 'date-fns';
 import React, { useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -27,6 +26,7 @@ import type { ExpenseCategory } from '@/src/types/wallet';
 import { formatCents, parseAmountToCents, sanitizeAmountInput } from '@/src/utils/money';
 import type { WalletPalette } from '@/src/utils/wallet-theme';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { formatDate, t, useT } from '@/src/i18n';
 
 const ICONS = [
   'tag',
@@ -59,6 +59,7 @@ const COLORS = [
 
 export default function BudgetsScreen() {
   const { palette } = useWalletTheme();
+  useT();
   const categories = useExpenseCategories();
   const wallet = useWallet();
   const currency = wallet.data?.currency ?? 'EGP';
@@ -86,7 +87,7 @@ export default function BudgetsScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-      <Header title="Budgets & categories" showBack />
+      <Header title={t('Budgets & categories')} showBack />
       {categories.isLoading ? (
         <LoadingState />
       ) : categories.isError ? (
@@ -112,13 +113,14 @@ export default function BudgetsScreen() {
             }
           >
             <View style={[styles.summary, { backgroundColor: palette.primary }]}>
-              <Text style={styles.summaryLabel}>{format(new Date(), 'MMMM yyyy')}</Text>
+              <Text style={styles.summaryLabel}>{formatDate(new Date(), 'MMMM yyyy')}</Text>
               {totals.count > 0 ? (
                 <>
                   <Text style={styles.summaryValue}>
                     {currency} {formatCents(totals.spent)}
                     <Text style={styles.summaryOf}>
-                      {'  '}of {formatCents(totals.budget)}
+                      {'  '}
+                      {t('of {amount}', { amount: formatCents(totals.budget) })}
                     </Text>
                   </Text>
                   <ProgressBar
@@ -128,20 +130,30 @@ export default function BudgetsScreen() {
                   />
                   <Text style={styles.summarySub}>
                     {totals.spent > totals.budget
-                      ? `Over budget by ${currency} ${formatCents(totals.spent - totals.budget)}`
-                      : `${currency} ${formatCents(totals.budget - totals.spent)} left across ${totals.count} ${totals.count === 1 ? 'category' : 'categories'}`}
+                      ? t('Over budget by {amount}', {
+                          amount: `${currency} ${formatCents(totals.spent - totals.budget)}`,
+                        })
+                      : totals.count === 1
+                        ? t('{amount} left across 1 category', {
+                            amount: `${currency} ${formatCents(totals.budget - totals.spent)}`,
+                          })
+                        : t('{amount} left across {count} categories', {
+                            amount: `${currency} ${formatCents(totals.budget - totals.spent)}`,
+                            count: totals.count,
+                          })}
                   </Text>
                 </>
               ) : (
                 <Text style={styles.summarySub}>
-                  No budgets yet. Tap a category below to set a monthly limit. You&apos;ll see what
-                  is left before you confirm each expense.
+                  {t(
+                    "No budgets yet. Tap a category below to set a monthly limit. You'll see what is left before you confirm each expense."
+                  )}
                 </Text>
               )}
             </View>
 
             {list.length === 0 ? (
-              <EmptyState icon="tag" title="No categories" />
+              <EmptyState icon="tag" title={t('No categories')} />
             ) : (
               <View
                 style={[
@@ -262,10 +274,10 @@ function BudgetRow({
           </Text>
           <Text style={[styles.rowSub, { color: over ? palette.error : palette.mutedForeground }]}>
             {budget != null
-              ? `${formatCents(category.spentCents)} of ${formatCents(budget)}${over ? ' · over' : ''}`
+              ? `${t('{spent} of {budget}', { spent: formatCents(category.spentCents), budget: formatCents(budget) })}${over ? ` · ${t('over')}` : ''}`
               : category.spentCents > 0
-                ? `${formatCents(category.spentCents)} spent · no budget`
-                : 'No budget'}
+                ? t('{amount} spent · no budget', { amount: formatCents(category.spentCents) })
+                : t('No budget')}
           </Text>
         </View>
         <DynamicIcon
@@ -283,18 +295,18 @@ function BudgetRow({
             <Text style={[styles.currency, { color: palette.mutedForeground }]}>{currency}</Text>
             <TextInput
               value={amount}
-              onChangeText={(t) => {
-                setAmount(sanitizeAmountInput(t));
+              onChangeText={(text) => {
+                setAmount(sanitizeAmountInput(text));
                 setError(null);
               }}
-              placeholder="Monthly limit"
+              placeholder={t('Monthly limit')}
               placeholderTextColor={palette.mutedForeground}
               keyboardType="decimal-pad"
               autoFocus
               returnKeyType="done"
               onSubmitEditing={() => parsed && save(parsed)}
               style={[styles.amountInput, { color: palette.foreground }]}
-              accessibilityLabel={`Monthly limit for ${category.name}`}
+              accessibilityLabel={t('Monthly limit for {name}', { name: category.name })}
             />
           </View>
           {error ? (
@@ -310,7 +322,7 @@ function BudgetRow({
                 style={[styles.btn, { backgroundColor: palette.errorLight }]}
                 accessibilityRole="button"
               >
-                <Text style={[styles.btnText, { color: palette.error }]}>Remove</Text>
+                <Text style={[styles.btnText, { color: palette.error }]}>{t('Remove')}</Text>
               </Pressable>
             ) : null}
             <Pressable
@@ -328,10 +340,10 @@ function BudgetRow({
             >
               <Text style={[styles.btnText, { color: palette.primaryForeground }]}>
                 {setBudget.isPending
-                  ? 'Saving...'
+                  ? t('Saving...')
                   : budget != null
-                    ? 'Update budget'
-                    : 'Set budget'}
+                    ? t('Update budget')
+                    : t('Set budget')}
               </Text>
             </Pressable>
           </View>
@@ -351,10 +363,10 @@ function BudgetRow({
             >
               <Text style={[styles.btnText, { color: confirmDelete ? '#fff' : palette.error }]}>
                 {deleteCategory.isPending
-                  ? 'Deleting...'
+                  ? t('Deleting...')
                   : confirmDelete
-                    ? `Tap again to delete ${category.name}`
-                    : 'Delete category'}
+                    ? t('Tap again to delete {name}', { name: category.name })
+                    : t('Delete category')}
               </Text>
             </Pressable>
           ) : null}
@@ -403,7 +415,7 @@ function NewCategory({ palette, existing }: { palette: WalletPalette; existing: 
         accessibilityRole="button"
       >
         <DynamicIcon name="plus" size={20} color={palette.primary} />
-        <Text style={[styles.btnText, { color: palette.primary }]}>New category</Text>
+        <Text style={[styles.btnText, { color: palette.primary }]}>{t('New category')}</Text>
       </Pressable>
     );
   }
@@ -422,22 +434,22 @@ function NewCategory({ palette, existing }: { palette: WalletPalette; existing: 
         </View>
         <TextInput
           value={name}
-          onChangeText={(t) => {
-            setName(t);
+          onChangeText={(text) => {
+            setName(text);
             setError(null);
           }}
-          placeholder="Category name"
+          placeholder={t('Category name')}
           placeholderTextColor={palette.mutedForeground}
           maxLength={40}
           autoFocus
           returnKeyType="done"
           onSubmitEditing={save}
-          accessibilityLabel="New category name"
+          accessibilityLabel={t('New category name')}
           style={[styles.nameInput, { color: palette.foreground, backgroundColor: palette.muted }]}
         />
       </View>
 
-      <Text style={[styles.pickLabel, { color: palette.mutedForeground }]}>Icon</Text>
+      <Text style={[styles.pickLabel, { color: palette.mutedForeground }]}>{t('Icon')}</Text>
       <View style={styles.pickRow}>
         {ICONS.map((i) => (
           <Pressable
@@ -449,7 +461,7 @@ function NewCategory({ palette, existing }: { palette: WalletPalette; existing: 
               i === icon && { borderColor: color, borderWidth: 2 },
             ]}
             accessibilityRole="button"
-            accessibilityLabel={`Icon ${i}`}
+            accessibilityLabel={t('Icon {name}', { name: i })}
             accessibilityState={{ selected: i === icon }}
           >
             <DynamicIcon name={i} size={20} color={i === icon ? color : palette.mutedForeground} />
@@ -457,7 +469,7 @@ function NewCategory({ palette, existing }: { palette: WalletPalette; existing: 
         ))}
       </View>
 
-      <Text style={[styles.pickLabel, { color: palette.mutedForeground }]}>Colour</Text>
+      <Text style={[styles.pickLabel, { color: palette.mutedForeground }]}>{t('Colour')}</Text>
       <View style={styles.pickRow}>
         {COLORS.map((c) => (
           <Pressable
@@ -472,7 +484,7 @@ function NewCategory({ palette, existing }: { palette: WalletPalette; existing: 
               },
             ]}
             accessibilityRole="button"
-            accessibilityLabel={`Colour ${c}`}
+            accessibilityLabel={t('Colour {name}', { name: c })}
             accessibilityState={{ selected: c === color }}
           />
         ))}
@@ -490,7 +502,7 @@ function NewCategory({ palette, existing }: { palette: WalletPalette; existing: 
           style={[styles.btn, { backgroundColor: palette.muted }]}
           accessibilityRole="button"
         >
-          <Text style={[styles.btnText, { color: palette.foreground }]}>Cancel</Text>
+          <Text style={[styles.btnText, { color: palette.foreground }]}>{t('Cancel')}</Text>
         </Pressable>
         <Pressable
           onPress={save}
@@ -506,7 +518,7 @@ function NewCategory({ palette, existing }: { palette: WalletPalette; existing: 
           accessibilityRole="button"
         >
           <Text style={[styles.btnText, { color: palette.primaryForeground }]}>
-            {create.isPending ? 'Saving...' : 'Add category'}
+            {create.isPending ? t('Saving...') : t('Add category')}
           </Text>
         </Pressable>
       </View>

@@ -19,17 +19,19 @@ import {
 import { walletErrorMessage } from '@/src/services/wallet-api';
 import { usePrefs } from '@/src/store/prefs-store';
 import { hasUnreadIncoming } from '@/src/utils/activity';
+import { t, useT } from '@/src/i18n';
 
 function greeting(date = new Date()): string {
   const h = date.getHours();
-  if (h < 12) return 'Good Morning';
-  if (h < 17) return 'Good Afternoon';
-  return 'Good Evening';
+  if (h < 12) return t('Good Morning');
+  if (h < 17) return t('Good Afternoon');
+  return t('Good Evening');
 }
 
 export default function HomeScreen() {
   const router = useRouter();
   const { palette } = useWalletTheme();
+  useT();
   const profile = useProfile();
   const wallet = useWallet();
   const recent = useRecentTransactions(5);
@@ -49,8 +51,10 @@ export default function HomeScreen() {
 
   const handleAddMoney = () => {
     Alert.alert(
-      'Coming soon',
-      'Adding money needs a payment provider (card or Fawry/InstaPay). It will be enabled once that is connected.'
+      t('Coming soon'),
+      t(
+        'Adding money needs a payment provider (card or Fawry/InstaPay). It will be enabled once that is connected.'
+      )
     );
   };
 
@@ -68,14 +72,14 @@ export default function HomeScreen() {
           <View>
             <Text style={[styles.greet, { color: palette.mutedForeground }]}>{greeting()}</Text>
             <Text style={[styles.name, { color: palette.foreground }]} numberOfLines={1}>
-              {profile.data?.fullName || (profile.isLoading ? ' ' : 'Welcome')}
+              {profile.data?.fullName || (profile.isLoading ? ' ' : t('Welcome'))}
             </Text>
           </View>
           <Pressable
             onPress={() => router.push('/(app)/notifications')}
             style={[styles.bell, { backgroundColor: palette.card, borderColor: palette.border }]}
             accessibilityRole="button"
-            accessibilityLabel={hasUnread ? 'Notifications, new activity' : 'Notifications'}
+            accessibilityLabel={hasUnread ? t('Notifications, new activity') : t('Notifications')}
           >
             <DynamicIcon name="bell" size={20} color={palette.foreground} />
             {hasUnread ? <View style={[styles.dot, { backgroundColor: palette.error }]} /> : null}
@@ -89,16 +93,16 @@ export default function HomeScreen() {
         />
 
         <View style={styles.quickRow}>
-          <QuickAction icon="send" label="Send" onPress={() => router.push('/(app)/send')} />
+          <QuickAction icon="send" label={t('Send')} onPress={() => router.push('/(app)/send')} />
           <QuickAction
             icon="download"
-            label="Receive"
+            label={t('Receive')}
             onPress={() => router.push('/(app)/receive')}
           />
-          <QuickAction icon="plus" label="Add Money" onPress={handleAddMoney} variant="secondary" />
+          <QuickAction icon="plus" label={t('Add Money')} onPress={handleAddMoney} variant="secondary" />
           <QuickAction
             icon="wallet"
-            label="Expense"
+            label={t('Expense')}
             onPress={() => router.push('/(app)/add-expense')}
             variant="secondary"
           />
@@ -109,11 +113,11 @@ export default function HomeScreen() {
         >
           <View style={styles.sheetHeader}>
             <Text style={[styles.sheetTitle, { color: palette.foreground }]}>
-              Recent Transactions
+              {t('Recent Transactions')}
             </Text>
             <Pressable onPress={() => router.push('/(app)/(tabs)/transactions')}>
               <Text style={{ color: palette.primary, fontWeight: '700', fontSize: 14 }}>
-                See All
+                {t('See All')}
               </Text>
             </Pressable>
           </View>
@@ -122,12 +126,12 @@ export default function HomeScreen() {
           ) : recent.isError ? (
             <ErrorState message={walletErrorMessage(recent.error)} onRetry={() => recent.refetch()} />
           ) : recent.data && recent.data.length > 0 ? (
-            recent.data.map((t) => <TransactionItem key={t.id} transaction={t} />)
+            recent.data.map((tx) => <TransactionItem key={tx.id} transaction={tx} />)
           ) : (
             <EmptyState
               icon="wallet"
-              title="No transactions yet"
-              subtitle="Money you send, receive or spend will show up here."
+              title={t('No transactions yet')}
+              subtitle={t('Money you send, receive or spend will show up here.')}
             />
           )}
         </View>
@@ -158,7 +162,7 @@ const styles = StyleSheet.create({
   dot: {
     position: 'absolute',
     top: 10,
-    right: 10,
+    end: 10,
     width: 8,
     height: 8,
     borderRadius: 4,

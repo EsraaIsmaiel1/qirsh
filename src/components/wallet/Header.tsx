@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Text';
 
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { useIsRTL, useT } from '@/src/i18n';
 
 type HeaderProps = {
   title: string;
@@ -15,6 +16,8 @@ type HeaderProps = {
 export function Header({ title, showBack = false, onBack, action }: HeaderProps) {
   const router = useRouter();
   const { palette } = useWalletTheme();
+  const t = useT();
+  const rtl = useIsRTL();
 
   const handleBack = () => {
     if (onBack) {
@@ -33,9 +36,9 @@ export function Header({ title, showBack = false, onBack, action }: HeaderProps)
           onPress={handleBack}
           style={[styles.iconBtn, { backgroundColor: palette.muted }]}
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={t('Go back')}
         >
-          <Text style={{ color: palette.foreground, fontSize: 22 }}>←</Text>
+          <Text style={{ color: palette.foreground, fontSize: 22 }}>{rtl ? '→' : '←'}</Text>
         </Pressable>
       ) : (
         <View style={styles.placeholder} />

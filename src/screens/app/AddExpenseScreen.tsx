@@ -25,12 +25,14 @@ import {
   sanitizeAmountInput,
 } from '@/src/utils/money';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { useT } from '@/src/i18n';
 
 type Step = 'amount' | 'category' | 'confirm';
 
 export default function AddExpenseScreen() {
   const router = useRouter();
   const { palette } = useWalletTheme();
+  const t = useT();
   const categoriesQuery = useExpenseCategories();
   const wallet = useWallet();
   const addExpense = useAddExpense();
@@ -71,8 +73,11 @@ export default function AddExpenseScreen() {
     if (paidFromWallet) {
       setAuthorizing(true);
       const auth = await authorize({
-        title: 'Confirm with PIN',
-        subtitle: `Pay ${currency} ${formatCents(amountCents)} for ${cat.name} from your wallet`,
+        title: t('Confirm with PIN'),
+        subtitle: t('Pay {amount} for {category} from your wallet', {
+          amount: `${currency} ${formatCents(amountCents)}`,
+          category: cat.name,
+        }),
       });
       setAuthorizing(false);
       if (!auth) return;
@@ -89,21 +94,21 @@ export default function AddExpenseScreen() {
       });
       router.replace('/(app)/(tabs)/home');
     } catch (e) {
-      Alert.alert("Couldn't save expense", walletErrorMessage(e));
+      Alert.alert(t("Couldn't save expense"), walletErrorMessage(e));
     }
   };
 
   if (step === 'amount') {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-        <Header title="Add Expense" showBack onBack={handleBack} />
+        <Header title={t('Add Expense')} showBack onBack={handleBack} />
         <View style={styles.center}>
-          <Text style={[styles.hint, { color: palette.mutedForeground }]}>Expense Amount</Text>
+          <Text style={[styles.hint, { color: palette.mutedForeground }]}>{t('Expense Amount')}</Text>
           <View style={styles.amountRow}>
             <Text style={[styles.currency, { color: palette.mutedForeground }]}>EGP</Text>
             <TextInput
               value={amount}
-              onChangeText={(t) => setAmount(sanitizeAmountInput(t))}
+              onChangeText={(text) => setAmount(sanitizeAmountInput(text))}
               placeholder="0.00"
               placeholderTextColor={palette.mutedForeground}
               keyboardType="decimal-pad"
@@ -112,7 +117,7 @@ export default function AddExpenseScreen() {
           </View>
           <GradientButton
             variant="error"
-            title="Continue"
+            title={t('Continue')}
             onPress={handleAmountNext}
             disabled={amountCents == null}
           />
@@ -124,7 +129,7 @@ export default function AddExpenseScreen() {
   if (step === 'category') {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-        <Header title="Select Category" showBack onBack={handleBack} />
+        <Header title={t('Select Category')} showBack onBack={handleBack} />
         <ScrollView contentContainerStyle={styles.grid} showsVerticalScrollIndicator={false}>
           {categoriesQuery.isLoading ? <LoadingState /> : null}
           {categoriesQuery.isError ? (
@@ -134,7 +139,11 @@ export default function AddExpenseScreen() {
             />
           ) : null}
           {categoriesQuery.isSuccess && expenseCategories.length === 0 ? (
-            <EmptyState icon="tag" title="No categories" subtitle="Categories could not be found." />
+            <EmptyState
+              icon="tag"
+              title={t('No categories')}
+              subtitle={t('Categories could not be found.')}
+            />
           ) : null}
           <View style={styles.gridInner}>
             {expenseCategories.map((c) => (
@@ -175,7 +184,7 @@ export default function AddExpenseScreen() {
                 <View style={[styles.catIcon, { backgroundColor: palette.muted }]}>
                   <DynamicIcon name="plus" size={28} color={palette.primary} />
                 </View>
-                <Text style={[styles.catName, { color: palette.primary }]}>New category</Text>
+                <Text style={[styles.catName, { color: palette.primary }]}>{t('New category')}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -190,9 +199,11 @@ export default function AddExpenseScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-      <Header title="Confirm Expense" showBack onBack={handleBack} />
+      <Header title={t('Confirm Expense')} showBack onBack={handleBack} />
       <ScrollView contentContainerStyle={styles.confirmScroll} showsVerticalScrollIndicator={false}>
-        <Text style={[styles.centerHint, { color: palette.mutedForeground }]}>Expense Amount</Text>
+        <Text style={[styles.centerHint, { color: palette.mutedForeground }]}>
+            {t('Expense Amount')}
+          </Text>
         <Text style={[styles.bigAmount, { color: palette.error }]}>
           -{currency} {formatCents(amt)}
         </Text>
@@ -214,13 +225,13 @@ export default function AddExpenseScreen() {
               />
             </View>
             <View>
-              <Text style={[styles.smallMuted, { color: palette.mutedForeground }]}>Category</Text>
+              <Text style={[styles.smallMuted, { color: palette.mutedForeground }]}>{t('Category')}</Text>
               <Text style={[styles.catTitle, { color: palette.foreground }]}>{cat?.name}</Text>
             </View>
           </View>
           <View style={[styles.divider, { borderColor: palette.border }]} />
           <View style={styles.rowBetween}>
-            <Text style={{ color: palette.mutedForeground }}>Budget Left After This</Text>
+            <Text style={{ color: palette.mutedForeground }}>{t('Budget Left After This')}</Text>
             <Text
               style={{
                 fontWeight: '700',
@@ -228,17 +239,17 @@ export default function AddExpenseScreen() {
               }}
             >
               {remaining == null
-                ? 'No budget set'
+                ? t('No budget set')
                 : `${remaining < 0 ? '-' : ''}${currency} ${formatCents(Math.abs(remaining))}`}
             </Text>
           </View>
           <View style={[styles.rowBetween, { alignItems: 'center' }]}>
-            <View style={{ flex: 1, paddingRight: 12 }}>
-              <Text style={{ color: palette.foreground, fontWeight: '600' }}>Paid from wallet</Text>
+            <View style={{ flex: 1, paddingEnd: 12 }}>
+              <Text style={{ color: palette.foreground, fontWeight: '600' }}>{t('Paid from wallet')}</Text>
               <Text style={{ color: palette.mutedForeground, fontSize: 12, marginTop: 2 }}>
                 {paidFromWallet
-                  ? 'Deducted from your balance'
-                  : 'Paid another way (cash/card), only tracked'}
+                  ? t('Deducted from your balance')
+                  : t('Paid another way (cash/card), only tracked')}
               </Text>
             </View>
             <Switch
@@ -256,11 +267,11 @@ export default function AddExpenseScreen() {
           ) : null}
         </View>
 
-        <Text style={[styles.label, { color: palette.foreground }]}>Add Note (Optional)</Text>
+        <Text style={[styles.label, { color: palette.foreground }]}>{t('Add Note (Optional)')}</Text>
         <TextInput
           value={note}
           onChangeText={setNote}
-          placeholder="What did you spend on?"
+          placeholder={t('What did you spend on?')}
           placeholderTextColor={palette.mutedForeground}
           maxLength={280}
           editable={!loading}
@@ -270,7 +281,7 @@ export default function AddExpenseScreen() {
 
         <GradientButton
           variant="error"
-          title={loading ? 'Processing...' : 'Confirm Expense'}
+          title={loading ? t('Processing...') : t('Confirm Expense')}
           onPress={handleConfirm}
           loading={loading}
           disabled={overBalance}

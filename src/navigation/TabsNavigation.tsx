@@ -10,9 +10,11 @@ import { HapticTab } from '@/src/components/HapticTab';
 import { FONT } from '@/src/components/ui/Text';
 import type { WalletPalette } from '@/src/utils/wallet-theme';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { useT } from '@/src/i18n';
 
 export default function AppTabsLayout() {
   const { palette } = useWalletTheme();
+  const t = useT();
 
   return (
     <Tabs
@@ -34,7 +36,7 @@ export default function AppTabsLayout() {
       <Tabs.Screen
         name="home"
         options={{
-          title: 'Home',
+          title: t('Home'),
           tabBarIcon: ({ focused, color, size }) => (
             <TabSlot focused={focused} palette={palette}>
               <Feather
@@ -49,7 +51,7 @@ export default function AppTabsLayout() {
       <Tabs.Screen
         name="transactions"
         options={{
-          title: 'Transactions',
+          title: t('Transactions'),
           tabBarIcon: ({ focused, color, size }) => (
             <TabSlot focused={focused} palette={palette}>
               <FontAwesome5
@@ -64,7 +66,7 @@ export default function AppTabsLayout() {
       <Tabs.Screen
         name="analytics"
         options={{
-          title: 'Analytics',
+          title: t('Analytics'),
           tabBarIcon: ({ focused, color, size }) => (
             <TabSlot focused={focused} palette={palette}>
               <Feather
@@ -79,7 +81,7 @@ export default function AppTabsLayout() {
       <Tabs.Screen
         name="settings"
         options={{
-          title: 'Settings',
+          title: t('Settings'),
           tabBarIcon: ({ focused, color, size }) => (
             <TabSlot focused={focused} palette={palette}>
               <MaterialCommunityIcons

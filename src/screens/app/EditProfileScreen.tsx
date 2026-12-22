@@ -30,12 +30,14 @@ import { walletErrorMessage } from '@/src/services/wallet-api';
 import { initials } from '@/src/utils/money';
 import type { WalletPalette } from '@/src/utils/wallet-theme';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { useT } from '@/src/i18n';
 
 const MAX_NAME = 100;
 
 export default function EditProfileScreen() {
   const router = useRouter();
   const { palette } = useWalletTheme();
+  const t = useT();
   const profile = useProfile();
   const updateName = useUpdateProfileName();
   // null = untouched, so the field shows the saved name once it loads.
@@ -98,15 +100,15 @@ export default function EditProfileScreen() {
       router.back();
       return;
     }
-    Alert.alert('Discard changes?', 'Your new name has not been saved.', [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: () => router.back() },
+    Alert.alert(t('Discard changes?'), t('Your new name has not been saved.'), [
+      { text: t('Keep editing'), style: 'cancel' },
+      { text: t('Discard'), style: 'destructive', onPress: () => router.back() },
     ]);
   };
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-      <Header title="Profile" showBack onBack={handleBack} />
+      <Header title={t('Profile')} showBack onBack={handleBack} />
       {profile.isLoading ? (
         <LoadingState />
       ) : profile.isError || !profile.data ? (
@@ -123,7 +125,7 @@ export default function EditProfileScreen() {
                 disabled={photoBusy}
                 accessibilityRole="button"
                 accessibilityLabel={
-                  profile.data.avatarUrl ? 'Change profile photo' : 'Add profile photo'
+                  profile.data.avatarUrl ? t('Change profile photo') : t('Add profile photo')
                 }
               >
                 {profile.data.avatarUrl ? (
@@ -158,7 +160,7 @@ export default function EditProfileScreen() {
                   hitSlop={8}
                 >
                   <Text style={[styles.removePhoto, { color: palette.mutedForeground }]}>
-                    Remove photo
+                    {t('Remove photo')}
                   </Text>
                 </Pressable>
               ) : null}
@@ -172,16 +174,16 @@ export default function EditProfileScreen() {
               ) : null}
             </View>
 
-            <Text style={[styles.label, { color: palette.foreground }]}>Full name</Text>
+            <Text style={[styles.label, { color: palette.foreground }]}>{t('Full name')}</Text>
             <View style={[styles.inputRow, { backgroundColor: palette.muted }]}>
               <DynamicIcon name="user" size={20} color={palette.mutedForeground} />
               <TextInput
                 value={name}
-                onChangeText={(t) => {
-                  setDraft(t);
+                onChangeText={(text) => {
+                  setDraft(text);
                   setError(null);
                 }}
-                placeholder="Your name"
+                placeholder={t('Your name')}
                 placeholderTextColor={palette.mutedForeground}
                 maxLength={MAX_NAME}
                 autoCapitalize="words"
@@ -192,18 +194,18 @@ export default function EditProfileScreen() {
               />
             </View>
             <Text style={[styles.hint, { color: palette.mutedForeground }]}>
-              People see this name when you send them money.
+              {t('People see this name when you send them money.')}
             </Text>
 
             <View
               style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
             >
-              <ReadOnlyRow label="Email" value={profile.data.email} palette={palette} />
+              <ReadOnlyRow label={t('Email')} value={profile.data.email} palette={palette} />
               <View style={[styles.divider, { backgroundColor: palette.border }]} />
               <View style={styles.readRow}>
                 <View style={styles.readText}>
                   <Text style={[styles.readLabel, { color: palette.mutedForeground }]}>
-                    Wallet ID
+                    {t('Wallet ID')}
                   </Text>
                   <Text style={[styles.readValue, { color: palette.foreground }]}>
                     @{profile.data.walletTag}
@@ -213,7 +215,7 @@ export default function EditProfileScreen() {
                   onPress={copyTag}
                   style={[styles.copyBtn, { backgroundColor: palette.muted }]}
                   accessibilityRole="button"
-                  accessibilityLabel="Copy wallet ID"
+                  accessibilityLabel={t('Copy wallet ID')}
                 >
                   <DynamicIcon
                     name={copied ? 'check' : 'copy'}
@@ -224,7 +226,7 @@ export default function EditProfileScreen() {
               </View>
             </View>
             <Text style={[styles.hint, { color: palette.mutedForeground }]}>
-              Your email and wallet ID can&apos;t be changed.
+              {t("Your email and wallet ID can't be changed.")}
             </Text>
 
             {error ? (
@@ -234,7 +236,7 @@ export default function EditProfileScreen() {
             ) : null}
 
             <GradientButton
-              title={updateName.isPending ? 'Saving...' : 'Save changes'}
+              title={updateName.isPending ? t('Saving...') : t('Save changes')}
               onPress={handleSave}
               loading={updateName.isPending}
               disabled={!changed || !name.trim()}
@@ -283,7 +285,7 @@ const styles = StyleSheet.create({
   avatarText: { color: '#fff', fontSize: 30, fontWeight: '800' },
   camBadge: {
     position: 'absolute',
-    right: -6,
+    end: -6,
     bottom: -6,
     width: 32,
     height: 32,

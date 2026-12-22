@@ -17,11 +17,14 @@ import { DynamicIcon } from '@/src/components/wallet/DynamicIcon';
 import { GradientButton } from '@/src/components/wallet/GradientButton';
 import { authErrorMessage, useSession } from '@/src/store/session-store';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { LanguageToggle } from '@/src/components/LanguageToggle';
+import { useT } from '@/src/i18n';
 
 export default function LoginScreen() {
   const router = useRouter();
   const { signIn } = useSession();
   const { palette } = useWalletTheme();
+  const t = useT();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -67,12 +70,15 @@ export default function LoginScreen() {
           </LinearGradient>
 
           <View style={styles.form}>
-            <Text style={[styles.h2, { color: palette.foreground }]}>Welcome Back</Text>
+            <View style={styles.langRow}>
+              <LanguageToggle color={palette.primary} />
+            </View>
+            <Text style={[styles.h2, { color: palette.foreground }]}>{t('Welcome Back')}</Text>
             <Text style={[styles.muted, { color: palette.mutedForeground }]}>
-              Sign in to continue to your account
+              {t('Sign in to continue to your account')}
             </Text>
 
-            <Text style={[styles.label, { color: palette.foreground }]}>Email</Text>
+            <Text style={[styles.label, { color: palette.foreground }]}>{t('Email')}</Text>
             <View style={[styles.inputRow, { backgroundColor: palette.muted }]}>
               <DynamicIcon name="mail" size={20} color={palette.mutedForeground} />
               <TextInput
@@ -86,13 +92,13 @@ export default function LoginScreen() {
               />
             </View>
 
-            <Text style={[styles.label, { color: palette.foreground }]}>Password</Text>
+            <Text style={[styles.label, { color: palette.foreground }]}>{t('Password')}</Text>
             <View style={[styles.inputRow, { backgroundColor: palette.muted }]}>
               <DynamicIcon name="lock" size={20} color={palette.mutedForeground} />
               <TextInput
                 value={password}
                 onChangeText={setPassword}
-                placeholder="Enter your password"
+                placeholder={t('Enter your password')}
                 placeholderTextColor={palette.mutedForeground}
                 secureTextEntry={!showPassword}
                 style={[styles.input, { color: palette.foreground, flex: 1 }]}
@@ -118,7 +124,7 @@ export default function LoginScreen() {
               }
             >
               <Text style={{ color: palette.primary, fontWeight: '600', fontSize: 14 }}>
-                Forgot Password?
+                {t('Forgot Password?')}
               </Text>
             </Pressable>
 
@@ -129,7 +135,7 @@ export default function LoginScreen() {
             ) : null}
 
             <GradientButton
-              title={loading ? 'Signing in...' : 'Sign In'}
+              title={loading ? t('Signing in...') : t('Sign In')}
               onPress={handleLogin}
               loading={loading}
               disabled={!email.trim() || !password}
@@ -137,11 +143,11 @@ export default function LoginScreen() {
 
             <View style={styles.signupRow}>
               <Text style={{ color: palette.mutedForeground, fontSize: 14 }}>
-                Don&apos;t have an account?{' '}
+                {t("Don't have an account?")}{' '}
               </Text>
               <Pressable onPress={() => router.push('/(auth)/register')}>
                 <Text style={{ color: palette.primary, fontWeight: '700', fontSize: 14 }}>
-                  Sign Up
+                  {t('Sign Up')}
                 </Text>
               </Pressable>
             </View>
@@ -157,6 +163,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   flex: { flex: 1 },
   scroll: { paddingBottom: 32 },
+  langRow: { alignItems: 'flex-end' },
   hero: {
     height: 220,
     borderBottomLeftRadius: 40,

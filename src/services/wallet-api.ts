@@ -19,30 +19,32 @@ import type {
 import { initials } from '@/src/utils/money';
 
 import { supabase } from './supabase';
+import { t } from '@/src/i18n';
 
 // ---------------------------------------------------------------------------
 // Errors
 // ---------------------------------------------------------------------------
 
 /** Error codes raised by the database functions (see supabase/migrations). */
-const ERROR_MESSAGES: Record<string, string> = {
-  not_authenticated: 'Your session has expired. Please sign in again.',
-  invalid_amount: 'Please enter a valid amount.',
-  amount_exceeds_limit: 'This amount is above the per-transfer limit.',
-  daily_limit_exceeded: 'You have reached your daily sending limit. Try again tomorrow.',
-  note_too_long: 'The note is too long (280 characters max).',
-  cannot_send_to_self: "You can't send money to yourself.",
-  recipient_not_found: "We couldn't find that recipient.",
-  currency_mismatch: "The recipient's wallet uses a different currency.",
-  insufficient_funds: "You don't have enough balance for this.",
-  category_not_found: 'That category no longer exists.',
-  wallet_not_found: "We couldn't find your wallet. Please contact support.",
-  authorization_required: 'Please confirm the payment with your PIN again.',
-  authorization_expired: 'Your PIN confirmation expired. Please try again.',
-  pin_too_weak: 'That PIN is too easy to guess. Choose another one.',
-  categories_unique_name_idx: 'You already have a category with that name.',
-  wallet_not_empty: 'Send or spend your remaining balance before deleting your account.',
-  'maximum allowed size': 'That photo is too large (2 MB max). Choose a smaller one.',
+// Functions, so each message is translated when the error happens.
+const ERROR_MESSAGES: Record<string, () => string> = {
+  not_authenticated: () => t('Your session has expired. Please sign in again.'),
+  invalid_amount: () => t('Please enter a valid amount.'),
+  amount_exceeds_limit: () => t('This amount is above the per-transfer limit.'),
+  daily_limit_exceeded: () => t('You have reached your daily sending limit. Try again tomorrow.'),
+  note_too_long: () => t('The note is too long (280 characters max).'),
+  cannot_send_to_self: () => t("You can't send money to yourself."),
+  recipient_not_found: () => t("We couldn't find that recipient."),
+  currency_mismatch: () => t("The recipient's wallet uses a different currency."),
+  insufficient_funds: () => t("You don't have enough balance for this."),
+  category_not_found: () => t('That category no longer exists.'),
+  wallet_not_found: () => t("We couldn't find your wallet. Please contact support."),
+  authorization_required: () => t('Please confirm the payment with your PIN again.'),
+  authorization_expired: () => t('Your PIN confirmation expired. Please try again.'),
+  pin_too_weak: () => t('That PIN is too easy to guess. Choose another one.'),
+  categories_unique_name_idx: () => t('You already have a category with that name.'),
+  wallet_not_empty: () => t('Send or spend your remaining balance before deleting your account.'),
+  'maximum allowed size': () => t('That photo is too large (2 MB max). Choose a smaller one.'),
 };
 
 export class WalletApiError extends Error {
@@ -58,19 +60,19 @@ export class WalletApiError extends Error {
 function toWalletError(error: PostgrestError | Error): WalletApiError {
   const raw = error.message ?? '';
   const code = Object.keys(ERROR_MESSAGES).find((c) => raw === c || raw.includes(c));
-  if (code) return new WalletApiError(ERROR_MESSAGES[code], code);
+  if (code) return new WalletApiError(ERROR_MESSAGES[code](), code);
   if (/network|fetch|timeout/i.test(raw)) {
-    return new WalletApiError('Network error. Check your connection and try again.', 'network');
+    return new WalletApiError(t('Network error. Check your connection and try again.'), 'network');
   }
   if (__DEV__) console.warn('[wallet-api]', error);
-  return new WalletApiError('Something went wrong. Please try again.');
+  return new WalletApiError(t('Something went wrong. Please try again.'));
 }
 
 /** Message safe to show the user for any error thrown by this module. */
 export function walletErrorMessage(error: unknown): string {
   if (error instanceof WalletApiError) return error.message;
   if (error instanceof Error) return toWalletError(error).message;
-  return 'Something went wrong. Please try again.';
+  return t('Something went wrong. Please try again.');
 }
 
 function check<T>(res: { data: T; error: PostgrestError | Error | null }): T {
@@ -101,9 +103,39 @@ const TRANSACTION_COLUMNS =
   'id, type, direction, amount_cents, currency, counterparty_name, note, status, ' +
   'affects_balance, balance_after_cents, created_at, category:categories(name, icon)';
 
+/** The built-in categories are stored in English; users' own categories are shown as typed. */
+export function categoryLabel(name: string): string {
+  switch (name) {
+    case 'Bills':
+      return t('Bills');
+    case 'Dining':
+      return t('Dining');
+    case 'Education':
+      return t('Education');
+    case 'Entertainment':
+      return t('Entertainment');
+    case 'Groceries':
+      return t('Groceries');
+    case 'Health':
+      return t('Health');
+    case 'Shopping':
+      return t('Shopping');
+    case 'Transportation':
+      return t('Transportation');
+    case 'Freelance':
+      return t('Freelance');
+    case 'Other':
+      return t('Other');
+    case 'Salary':
+      return t('Salary');
+    default:
+      return name;
+  }
+}
+
 function mapTransaction(r: TransactionRow): Transaction {
   const fallbackName =
-    r.type === 'transfer' ? 'Transfer' : r.type === 'income' ? 'Income' : 'Expense';
+    r.type === 'transfer' ? t('Transfer') : r.type === 'income' ? t('Income') : t('Expense');
   const fallbackIcon =
     r.type === 'transfer' ? 'arrow-right-left' : r.type === 'income' ? 'plus' : 'tag';
   const counterparty = r.counterparty_name?.trim() || undefined;
@@ -114,7 +146,7 @@ function mapTransaction(r: TransactionRow): Transaction {
     direction: r.direction,
     amountCents: Number(r.amount_cents),
     currency: r.currency,
-    category: r.category?.name ?? fallbackName,
+    category: r.category ? categoryLabel(r.category.name) : fallbackName,
     icon: r.category?.icon ?? fallbackIcon,
     recipient: r.direction === 'out' ? counterparty : undefined,
     sender: r.direction === 'in' ? counterparty : undefined,
@@ -220,7 +252,7 @@ export async function listContacts(): Promise<Contact[]> {
 /** Trimmed nickname (null clears it), or a user-facing error if it is too long. */
 export function normalizeNickname(input: string): { nickname: string | null } | { error: string } {
   const trimmed = input.trim().replace(/\s+/g, ' ');
-  if (trimmed.length > 60) return { error: 'Nickname is too long (60 characters max).' };
+  if (trimmed.length > 60) return { error: t('Nickname is too long (60 characters max).') };
   return { nickname: trimmed || null };
 }
 
@@ -292,7 +324,7 @@ export async function listExpenseCategories(): Promise<ExpenseCategory[]> {
   }[];
   return rows.map((r) => ({
     id: r.category_id,
-    name: r.name,
+    name: categoryLabel(r.name),
     icon: r.icon,
     color: r.color,
     spentCents: Number(r.spent_cents),
@@ -323,8 +355,8 @@ export async function getMonthlyTotals(months = 6): Promise<MonthlyTotal[]> {
 /** Only full_name, avatar_url and preferred_currency are writable by the user. */
 export async function updateProfileName(userId: string, fullName: string): Promise<void> {
   const name = fullName.trim();
-  if (!name) throw new WalletApiError('Please enter your name.');
-  if (name.length > 100) throw new WalletApiError('Name is too long (100 characters max).');
+  if (!name) throw new WalletApiError(t('Please enter your name.'));
+  if (name.length > 100) throw new WalletApiError(t('Name is too long (100 characters max).'));
   check(await supabase.from('profiles').update({ full_name: name }).eq('id', userId));
 }
 
@@ -339,7 +371,7 @@ export async function uploadAvatar(
 ): Promise<void> {
   const contentType = photo.mimeType ?? 'image/jpeg';
   if (!AVATAR_TYPES.includes(contentType)) {
-    throw new WalletApiError('Please choose a JPEG, PNG or WebP photo.');
+    throw new WalletApiError(t('Please choose a JPEG, PNG or WebP photo.'));
   }
   const body = await fetch(photo.uri).then((r) => r.arrayBuffer());
   // One fixed object per user, so a new photo replaces the old one instead of piling up.
@@ -392,11 +424,11 @@ export function validateCategoryName(
   existing: readonly string[]
 ): { name: string } | { error: string } {
   const trimmed = name.trim().replace(/\s+/g, ' ');
-  if (!trimmed) return { error: 'Please enter a category name.' };
-  if (trimmed.length > 40) return { error: 'Category name is too long (40 characters max).' };
+  if (!trimmed) return { error: t('Please enter a category name.') };
+  if (trimmed.length > 40) return { error: t('Category name is too long (40 characters max).') };
   const lower = trimmed.toLowerCase();
   if (existing.some((n) => n.toLowerCase() === lower)) {
-    return { error: 'You already have a category with that name.' };
+    return { error: t('You already have a category with that name.') };
   }
   return { name: trimmed };
 }
@@ -428,7 +460,7 @@ export async function deleteCategory(categoryId: string): Promise<void> {
   if (error) throw toWalletError(error);
   if ((count ?? 0) > 0) {
     throw new WalletApiError(
-      'This category has expenses logged against it, so it cannot be deleted.'
+      t('This category has expenses logged against it, so it cannot be deleted.')
     );
   }
   check(await supabase.from('categories').delete().eq('id', categoryId));

@@ -1,4 +1,4 @@
-import { format, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
 import React, { useMemo } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Text';
@@ -16,9 +16,11 @@ import {
 } from '@/src/hooks/use-wallet-data';
 import { walletErrorMessage } from '@/src/services/wallet-api';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
+import { formatDate, useT } from '@/src/i18n';
 
 export default function AnalyticsScreen() {
   const { palette } = useWalletTheme();
+  const t = useT();
   const categoriesQuery = useExpenseCategories();
   const monthlyQuery = useMonthlyTotals(6);
   const refreshWallet = useRefreshWallet();
@@ -31,14 +33,11 @@ export default function AnalyticsScreen() {
     };
   }, [categoriesQuery.data]);
 
-  const monthlySpending = useMemo(
-    () =>
-      (monthlyQuery.data ?? []).map((m) => ({
-        month: format(parseISO(m.month), 'MMM'),
-        amount: m.outCents / 100,
-      })),
-    [monthlyQuery.data]
-  );
+  // Not memoized: month names change with the language, and it's 6 rows.
+  const monthlySpending = (monthlyQuery.data ?? []).map((m) => ({
+    month: formatDate(parseISO(m.month), 'MMM'),
+    amount: m.outCents / 100,
+  }));
 
   // Summary cards cover the current calendar month (last row of monthly_totals).
   const thisMonth = monthlyQuery.data?.[monthlyQuery.data.length - 1];
@@ -54,7 +53,7 @@ export default function AnalyticsScreen() {
   if (isLoading || error) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-        <Header title="Analytics" />
+        <Header title={t('Analytics')} />
         {isLoading ? (
           <LoadingState />
         ) : (
@@ -66,7 +65,7 @@ export default function AnalyticsScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-      <Header title="Analytics" />
+      <Header title={t('Analytics')} />
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
@@ -79,7 +78,7 @@ export default function AnalyticsScreen() {
         }
       >
         <Text style={{ color: palette.mutedForeground, fontSize: 13 }}>
-          This month ({format(new Date(), 'MMMM yyyy')})
+          {t('This month ({month})', { month: formatDate(new Date(), 'MMMM yyyy') })}
         </Text>
         <View style={styles.summaryRow}>
           <SummaryCard
@@ -87,7 +86,7 @@ export default function AnalyticsScreen() {
             icon="trending-up"
             iconBg={palette.successLight}
             iconColor={palette.success}
-            label="Money In"
+            label={t('Money In')}
             value={`+${whole(incomeCents)}`}
             valueColor={palette.success}
           />
@@ -96,7 +95,7 @@ export default function AnalyticsScreen() {
             icon="trending-down"
             iconBg={palette.errorLight}
             iconColor={palette.error}
-            label="Money Out"
+            label={t('Money Out')}
             value={`-${whole(outCents)}`}
             valueColor={palette.error}
           />
@@ -105,7 +104,7 @@ export default function AnalyticsScreen() {
             icon="wallet"
             iconBg={`${palette.primary}33`}
             iconColor={palette.primary}
-            label="Net"
+            label={t('Net')}
             value={`${savingsCents < 0 ? '-' : ''}${whole(Math.abs(savingsCents))}`}
             valueColor={palette.primary}
           />
@@ -113,7 +112,7 @@ export default function AnalyticsScreen() {
 
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <Text style={[styles.cardTitle, { color: palette.foreground }]}>
-            Spending by Category
+            {t('Spending by Category')}
           </Text>
           <View style={styles.piePlaceholder}>
             {categorySpending.length > 0 ? (
@@ -121,15 +120,15 @@ export default function AnalyticsScreen() {
             ) : (
               <EmptyState
                 icon="trending-down"
-                title="No expenses this month"
-                subtitle="Add an expense to see where your money goes."
+                title={t('No expenses this month')}
+                subtitle={t('Add an expense to see where your money goes.')}
               />
             )}
           </View>
         </View>
 
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <Text style={[styles.cardTitle, { color: palette.foreground }]}>Monthly Spending</Text>
+          <Text style={[styles.cardTitle, { color: palette.foreground }]}>{t('Monthly Spending')}</Text>
           <MonthlySpendingLine data={monthlySpending} palette={palette} />
         </View>
       </ScrollView>
