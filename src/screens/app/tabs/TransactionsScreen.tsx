@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/src/components/ui/Text';
@@ -34,6 +35,7 @@ function emptyMessage(filter: Filter): string {
 }
 
 export default function TransactionsScreen() {
+  const router = useRouter();
   const { palette } = useWalletTheme();
   useT();
   const [filter, setFilter] = useState<Filter>('all');
@@ -48,7 +50,19 @@ export default function TransactionsScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-      <Header title={t('Transactions')} />
+      <Header
+        title={t('Transactions')}
+        action={
+          <Pressable
+            onPress={() => router.push('/(app)/statements')}
+            style={[styles.headerBtn, { backgroundColor: palette.muted }]}
+            accessibilityRole="button"
+            accessibilityLabel={t('Statements')}
+          >
+            <DynamicIcon name="statement" size={20} color={palette.foreground} />
+          </Pressable>
+        }
+      />
       <View
         style={[styles.search, { backgroundColor: palette.muted, borderColor: palette.border }]}
       >
@@ -158,6 +172,13 @@ export default function TransactionsScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
+  headerBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   search: {
     flexDirection: 'row',
     alignItems: 'center',

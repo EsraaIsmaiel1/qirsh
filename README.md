@@ -28,6 +28,8 @@
 - The balance and transactions update **live** when someone sends you money.
 - **Add money** by card or mobile wallet through Paymob; the wallet is credited only by Paymob's signed webhook.
 - Forgot your PIN? Reset it by re-entering your account password.
+- Send again from a contact or a past transfer.
+- **Monthly statements**: save or send any month's wallet activity as a PDF.
 - Download or share a PDF receipt for any transaction, and get a push notification when money arrives, even with the app closed.
 - Optional two-factor sign-in with an authenticator app, change your email, and sign out other devices.
 
@@ -205,6 +207,7 @@ Qirsh has its own identity: a lowercase **q** whose bowl is a coin, with the two
 - [x] Downloadable receipts and notifications for money received
 - [x] Full Arabic interface with right-to-left layout
 - [x] Scan to pay and payment requests by QR code
+- [x] Monthly PDF statements
 - [x] Automated tests and CI
 
 ---

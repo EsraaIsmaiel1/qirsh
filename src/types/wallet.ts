@@ -13,6 +13,8 @@ export interface Transaction {
   icon: string;
   recipient?: string;
   sender?: string;
+  /** The other person's user id, unless they deleted their account. */
+  counterpartyId?: string;
   date: string;
   status: TransactionStatus;
   note?: string;

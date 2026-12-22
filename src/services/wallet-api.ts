@@ -96,6 +96,7 @@ type TransactionRow = {
   direction: TransactionDirection;
   amount_cents: number;
   currency: string;
+  counterparty_user_id: string | null;
   counterparty_name: string | null;
   note: string | null;
   status: TransactionStatus;
@@ -107,7 +108,8 @@ type TransactionRow = {
 };
 
 const TRANSACTION_COLUMNS =
-  'id, type, direction, amount_cents, currency, counterparty_name, note, status, ' +
+  'id, type, direction, amount_cents, currency, counterparty_user_id, counterparty_name, ' +
+  'note, status, ' +
   'affects_balance, balance_after_cents, transfer_group, created_at, category:categories(name, icon)';
 
 /** The built-in categories are stored in English; users' own categories are shown as typed. */
@@ -164,6 +166,7 @@ function mapTransaction(r: TransactionRow): Transaction {
     icon: r.category?.icon ?? fallbackIcon,
     recipient: r.direction === 'out' ? counterparty : undefined,
     sender: r.direction === 'in' ? counterparty : undefined,
+    counterpartyId: r.counterparty_user_id ?? undefined,
     date: r.created_at,
     status: r.status,
     note: r.note ?? undefined,
@@ -218,10 +221,15 @@ export type TransactionFilter = 'all' | 'income' | 'expense' | 'transfer';
 /** Supabase returns at most this many rows per request (max_rows in supabase/config.toml). */
 const PAGE_SIZE = 1000;
 
-/** Newest first. Limits above PAGE_SIZE are read in several requests. */
+/** Newest first, from `from` up to but not including `before` (ISO times). Limits above PAGE_SIZE are read in several requests. */
 export async function listTransactions(
   userId: string,
-  { filter = 'all', limit = 50 }: { filter?: TransactionFilter; limit?: number } = {}
+  {
+    filter = 'all',
+    limit = 50,
+    from,
+    before,
+  }: { filter?: TransactionFilter; limit?: number; from?: string; before?: string } = {}
 ): Promise<Transaction[]> {
   const all: TransactionRow[] = [];
   while (all.length < limit) {
@@ -234,6 +242,8 @@ export async function listTransactions(
       .order('id') // keeps pages from overlapping when two rows share a time
       .range(all.length, all.length + size - 1);
     if (filter !== 'all') query = query.eq('type', filter);
+    if (from) query = query.gte('created_at', from);
+    if (before) query = query.lt('created_at', before);
 
     const rows = check(await query) as unknown as TransactionRow[];
     all.push(...rows);

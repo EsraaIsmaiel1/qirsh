@@ -1,4 +1,4 @@
-import { Redirect, Stack, useRouter } from 'expo-router';
+import { Redirect, Stack, useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
@@ -11,6 +11,9 @@ import {
 } from '@/src/services/notifications';
 import { usePrefs, usePrefsSync } from '@/src/store/prefs-store';
 import { useSession } from '@/src/store/session-store';
+
+/** A pay link opened while signed out. Lives outside the layout, which unmounts during sign-in. */
+let waitingPayLink: { to: string; amount?: string } | null = null;
 
 export default function AppLayout() {
   const { isReady, isSignedIn, needsMfa } = useSession();
@@ -33,6 +36,20 @@ export default function AppLayout() {
       router.push({ pathname: '/(app)/transaction-detail/[id]', params: { id } })
     );
   }, [isSignedIn, router]);
+
+  // Signing in lands on Home, so go on to the pay link from there.
+  const pathname = usePathname();
+  const { to, amount } = useGlobalSearchParams<{ to?: string; amount?: string }>();
+  useEffect(() => {
+    if (!isReady) return;
+    if (!isSignedIn) {
+      if (pathname === '/send' && to) waitingPayLink = { to, amount };
+    } else if (waitingPayLink && pathname === '/home') {
+      // Push before clearing: React Compiler inlines a local copy of a module variable.
+      router.push({ pathname: '/(app)/send', params: waitingPayLink });
+      waitingPayLink = null;
+    }
+  }, [isReady, isSignedIn, pathname, to, amount, router]);
 
   if (!isReady) {
     return (
@@ -61,6 +78,7 @@ export default function AppLayout() {
       <Stack.Screen name="edit-profile" />
       <Stack.Screen name="budgets" />
       <Stack.Screen name="contacts" />
+      <Stack.Screen name="statements" />
       <Stack.Screen name="notifications" />
     </Stack>
   );

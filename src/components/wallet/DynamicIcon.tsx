@@ -57,6 +57,7 @@ const NAME_MAP: Record<string, IconName> = {
   paw: 'paw',
   camera: 'camera-outline',
   scan: 'qrcode-scan',
+  statement: 'file-document-outline',
 };
 
 const DIRECTIONAL = new Set(['chevron-right', 'arrow-right', 'send']);

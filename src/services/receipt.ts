@@ -11,9 +11,9 @@ import { formatCents } from '@/src/utils/money';
 import { formatDate, isRTL, t } from '@/src/i18n';
 import { statusLabel } from '@/src/utils/activity';
 
-const BRAND = { green: '#0B5F57', gold: '#F0B341', sand: '#FAF6EC', ink: '#13201E', muted: '#5F6B68' };
+export const BRAND = { green: '#0B5F57', gold: '#F0B341', sand: '#FAF6EC', ink: '#13201E', muted: '#5F6B68' };
 
-function escapeHtml(s: string): string {
+export function escapeHtml(s: string): string {
   return s
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -22,7 +22,7 @@ function escapeHtml(s: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function title(tx: Transaction): string {
+export function transactionTitle(tx: Transaction): string {
   if (tx.topupRefund) return t('Top-up refunded');
   if (tx.type === 'transfer') return tx.direction === 'in' ? t('Money received') : t('Money sent');
   if (tx.type === 'income') return t('Income');
@@ -89,7 +89,7 @@ export function buildReceiptHtml(tx: Transaction): string {
       <div class="sub">${escapeHtml(t('Transaction receipt'))}</div>
     </div>
     <div class="amount">
-      <div class="label">${escapeHtml(title(tx))}</div>
+      <div class="label">${escapeHtml(transactionTitle(tx))}</div>
       <div class="value">${escapeHtml(signedAmount(tx))}</div>
     </div>
     <table>${rows}</table>
@@ -100,14 +100,29 @@ export function buildReceiptHtml(tx: Transaction): string {
 </body></html>`;
 }
 
+/** expo-print ignores `html` on web and prints the app itself, so print a hidden frame instead. */
+function printOnWeb(html: string) {
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'position:fixed;width:0;height:0;border:0';
+  frame.setAttribute('aria-hidden', 'true');
+  frame.srcdoc = html;
+  frame.onload = () => {
+    const page = frame.contentWindow;
+    if (!page) return;
+    page.onafterprint = () => frame.remove();
+    page.focus();
+    page.print();
+  };
+  document.body.appendChild(frame);
+}
+
 /**
  * Native: renders a PDF and opens the share sheet (Save to Files, Drive, WhatsApp…).
  * Web: opens the browser print dialog, where "Save as PDF" is available.
  */
-export async function downloadReceipt(tx: Transaction): Promise<void> {
-  const html = buildReceiptHtml(tx);
+export async function savePdf(html: string, dialogTitle: string): Promise<void> {
   if (Platform.OS === 'web') {
-    await Print.printAsync({ html });
+    printOnWeb(html);
     return;
   }
   const { uri } = await Print.printToFileAsync({ html });
@@ -117,12 +132,16 @@ export async function downloadReceipt(tx: Transaction): Promise<void> {
   await Sharing.shareAsync(uri, {
     mimeType: 'application/pdf',
     UTI: 'com.adobe.pdf',
-    dialogTitle: t('Save or send receipt'),
+    dialogTitle,
   });
 }
 
+export async function downloadReceipt(tx: Transaction): Promise<void> {
+  await savePdf(buildReceiptHtml(tx), t('Save or send receipt'));
+}
+
 export function receiptText(tx: Transaction): string {
-  const lines = [`${t('Qirsh receipt')}: ${title(tx)}`, signedAmount(tx), ''];
+  const lines = [`${t('Qirsh receipt')}: ${transactionTitle(tx)}`, signedAmount(tx), ''];
   for (const [k, v] of receiptRows(tx)) lines.push(`${k}: ${v}`);
   return lines.join('\n');
 }

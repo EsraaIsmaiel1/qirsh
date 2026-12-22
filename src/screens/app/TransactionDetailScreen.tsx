@@ -7,9 +7,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DynamicIcon } from '@/src/components/wallet/DynamicIcon';
 import type { WalletPalette } from '@/src/utils/wallet-theme';
+import { GradientButton } from '@/src/components/wallet/GradientButton';
 import { Header } from '@/src/components/wallet/Header';
 import { ErrorState, LoadingState } from '@/src/components/wallet/States';
-import { useTransactionById } from '@/src/hooks/use-wallet-data';
+import { useContacts, useTransactionById } from '@/src/hooks/use-wallet-data';
 import { downloadReceipt, shareReceiptText } from '@/src/services/receipt';
 import { walletErrorMessage } from '@/src/services/wallet-api';
 import { formatCents } from '@/src/utils/money';
@@ -24,6 +25,12 @@ export default function TransactionDetailScreen() {
   const t = useT();
   const query = useTransactionById(id);
   const transaction = query.data;
+  const contacts = useContacts();
+  // Their wallet ID isn't on the transaction, but everyone you've paid is saved as a contact.
+  const person =
+    transaction?.type === 'transfer' && transaction.counterpartyId
+      ? contacts.data?.find((c) => c.id === transaction.counterpartyId)
+      : undefined;
   const [busy, setBusy] = useState<'download' | 'share' | null>(null);
 
   const runReceiptAction = async (kind: 'download' | 'share', action: () => Promise<void>) => {
@@ -156,6 +163,17 @@ export default function TransactionDetailScreen() {
           ) : null}
         </View>
 
+        {person ? (
+          <View style={styles.sendTo}>
+            <GradientButton
+              title={t('Send to {name}', { name: person.name })}
+              onPress={() =>
+                router.push({ pathname: '/(app)/send', params: { to: person.walletTag } })
+              }
+            />
+          </View>
+        ) : null}
+
         <View style={styles.actions}>
           <Pressable
             onPress={() => runReceiptAction('download', () => downloadReceipt(transaction))}
@@ -250,6 +268,7 @@ const styles = StyleSheet.create({
   noteBlock: { paddingTop: 16, marginTop: 8, borderTopWidth: StyleSheet.hairlineWidth },
   noteLabel: { fontSize: 13, marginBottom: 6 },
   noteText: { fontSize: 14 },
+  sendTo: { marginBottom: 12 },
   actions: { flexDirection: 'row', gap: 12 },
   actionBtn: {
     flex: 1,

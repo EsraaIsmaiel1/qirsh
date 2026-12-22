@@ -88,6 +88,15 @@ export function useRecentTransactions(limit = 5) {
   return useTransactions('all', limit);
 }
 
+/** Every transaction in a period, fetched when asked for (statements). */
+export function usePeriodTransactions() {
+  const uid = useUserId();
+  return useMutation({
+    mutationFn: (period: { from: string; before: string }) =>
+      listTransactions(uid, { ...period, limit: Infinity }),
+  });
+}
+
 export function useTransactionById(id?: string | string[]) {
   const uid = useUserId();
   const transactionId = (Array.isArray(id) ? id[0] : id) ?? '';

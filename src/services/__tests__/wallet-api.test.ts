@@ -97,12 +97,21 @@ describe('listTransactions', () => {
   /** A fake transactions table with `total` rows, returning the range each query asks for. */
   function fakeTable(total: number, row: object = {}) {
     const ranges: [number, number][] = [];
+    const filters: string[] = [];
     (supabase.from as jest.Mock).mockImplementation(() => {
       let range: [number, number] = [0, 0];
       const query = {
         select: () => query,
         eq: () => query,
         order: () => query,
+        gte: (column: string, value: string) => {
+          filters.push(`${column} >= ${value}`);
+          return query;
+        },
+        lt: (column: string, value: string) => {
+          filters.push(`${column} < ${value}`);
+          return query;
+        },
         range: (from: number, to: number) => {
           range = [from, to];
           ranges.push(range);
@@ -123,11 +132,11 @@ describe('listTransactions', () => {
       };
       return query;
     });
-    return ranges;
+    return { ranges, filters };
   }
 
   it('keeps reading past the 1000-row page so search covers older history', async () => {
-    const ranges = fakeTable(2500);
+    const { ranges } = fakeTable(2500);
     const list = await listTransactions('u', { limit: 10000 });
     expect(new Set(list.map((tx) => tx.id)).size).toBe(2500);
     expect(ranges).toEqual([
@@ -137,8 +146,16 @@ describe('listTransactions', () => {
     ]);
   });
 
+  it('reads every row of a period', async () => {
+    const { filters } = fakeTable(1200);
+    const list = await listTransactions('u', { from: 'A', before: 'B', limit: Infinity });
+    expect(list).toHaveLength(1200);
+    expect(filters.slice(0, 2)).toEqual(['created_at >= A', 'created_at < B']);
+    expect(filters).toHaveLength(4); // both pages
+  });
+
   it('stops at the limit', async () => {
-    const ranges = fakeTable(2500);
+    const { ranges } = fakeTable(2500);
     expect(await listTransactions('u', { limit: 100 })).toHaveLength(100);
     expect(ranges).toEqual([[0, 99]]);
   });
