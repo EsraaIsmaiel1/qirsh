@@ -42,7 +42,7 @@ export default function AppTabsLayout() {
               <Feather
                 name="home"
                 size={size ?? 22}
-                color={focused ? palette.primaryForeground : color}
+                color={focused ? palette.primaryForeground : palette.mutedForeground}
               />
             </TabSlot>
           ),
@@ -57,7 +57,7 @@ export default function AppTabsLayout() {
               <FontAwesome5
                 name="receipt"
                 size={size ?? 22}
-                color={focused ? palette.primaryForeground : color}
+                color={focused ? palette.primaryForeground : palette.mutedForeground}
               />
             </TabSlot>
           ),
@@ -72,7 +72,7 @@ export default function AppTabsLayout() {
               <Feather
                 name="pie-chart"
                 size={size ?? 22}
-                color={focused ? palette.primaryForeground : color}
+                color={focused ? palette.primaryForeground : palette.mutedForeground}
               />
             </TabSlot>
           ),
@@ -87,7 +87,7 @@ export default function AppTabsLayout() {
               <MaterialCommunityIcons
                 name="cog-outline"
                 size={size ?? 22}
-                color={focused ? palette.primaryForeground : color}
+                color={focused ? palette.primaryForeground : palette.mutedForeground}
               />
             </TabSlot>
           ),

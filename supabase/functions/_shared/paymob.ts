@@ -65,5 +65,17 @@ export async function verifyHmac(obj: Json, received: string, secret: string): P
   return diff === 0;
 }
 
+/**
+ * What a verified transaction callback means for a top-up:
+ * - reverse: a successful refund or void transaction (is_refund / is_void), take its amount back
+ * - settle: the payment itself, credit it (or mark it failed)
+ * - ignore: still pending, or a refund/void that didn't go through
+ */
+export function callbackAction(obj: Json): 'reverse' | 'settle' | 'ignore' {
+  if (obj.pending) return 'ignore';
+  if (obj.is_refund === true || obj.is_void === true) return obj.success === true ? 'reverse' : 'ignore';
+  return 'settle';
+}
+
 export const CHECKOUT_URL = 'https://eg.checkout.paymob.com/';
 export const INTENTION_URL = 'https://accept.paymob.com/v1/intention/';

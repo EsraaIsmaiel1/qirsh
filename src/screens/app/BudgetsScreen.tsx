@@ -107,7 +107,7 @@ export default function BudgetsScreen() {
             refreshControl={
               <RefreshControl
                 refreshing={categories.isRefetching}
-                onRefresh={() => categories.refetch()}
+                onRefresh={() => void categories.refetch()}
                 tintColor={palette.primary}
               />
             }

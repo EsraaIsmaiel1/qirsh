@@ -52,7 +52,7 @@ export default function NotificationsScreen() {
           refreshControl={
             <RefreshControl
               refreshing={query.isRefetching}
-              onRefresh={() => query.refetch()}
+              onRefresh={() => void query.refetch()}
               tintColor={palette.primary}
             />
           }
