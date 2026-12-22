@@ -597,4 +597,37 @@ export const AR: Record<string, string> = {
   'Please confirm the payment with your PIN again.': 'يرجى تأكيد الدفع برقمك السري مرة أخرى.',
   'Your PIN confirmation expired. Please try again.':
     'انتهت صلاحية التأكيد بالرقم السري. يرجى المحاولة مرة أخرى.',
+
+  // Money requests
+  "You can't ask yourself for money.": 'لا يمكنك طلب أموال من نفسك.',
+  'You already have a request waiting for this person.':
+    'لديك بالفعل طلب قيد الانتظار لدى هذا الشخص.',
+  'This request is no longer open.': 'لم يعد هذا الطلب مفتوحًا.',
+  'You have sent too many requests today. Try again tomorrow.':
+    'لقد أرسلت طلبات كثيرة اليوم. حاول مرة أخرى غدًا.',
+  'Request failed': 'فشل الطلب',
+  'Request Money': 'طلب أموال',
+  'Amount to Request': 'المبلغ المطلوب',
+  'Request From': 'الطلب من',
+  'Confirm Request': 'تأكيد الطلب',
+  "You're asking for": 'أنت تطلب',
+  'Send Request': 'إرسال الطلب',
+  'Ask someone for money': 'اطلب أموالًا من شخص',
+  '{name} is asking you for {amount}': 'طلب منك {name} مبلغ {amount}',
+  'You asked {name} for {amount}': 'طلبت من {name} مبلغ {amount}',
+  'Money requests waiting: {count}': 'طلبات أموال في الانتظار: {count}',
+  'Money Requests': 'طلبات الأموال',
+  'No requests yet': 'لا توجد طلبات بعد',
+  'Ask another Qirsh user for money, and they can pay you here.':
+    'اطلب أموالًا من مستخدم آخر في قرش، ويمكنه الدفع لك من هنا.',
+  Pay: 'ادفع',
+  Decline: 'رفض',
+  'Cancel request': 'إلغاء الطلب',
+  Waiting: 'قيد الانتظار',
+  Paid: 'مدفوع',
+  Declined: 'مرفوض',
+  Cancelled: 'ملغى',
+  'Decline this request?': 'هل تريد رفض هذا الطلب؟',
+  'Payment failed': 'فشل الدفع',
+  "Couldn't update the request": 'تعذّر تحديث الطلب',
 };

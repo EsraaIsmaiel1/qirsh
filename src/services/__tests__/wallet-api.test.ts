@@ -1,6 +1,7 @@
 import { supabase } from '../supabase';
 import {
   addExpense,
+  listMoneyRequests,
   listTransactions,
   monthOf,
   monthRange,
@@ -54,6 +55,32 @@ describe('addExpense', () => {
     (supabase.rpc as jest.Mock).mockReset().mockResolvedValue({ data: 'id', error: null });
     await addExpense({ ...expense, ...input });
     expect((supabase.rpc as jest.Mock).mock.calls.map((call) => call[0])).toEqual([fn]);
+  });
+});
+
+describe('listMoneyRequests', () => {
+  it('maps rows, and falls back to the wallet ID without a name', async () => {
+    const row = {
+      id: 'q',
+      incoming: true,
+      other_id: 'u',
+      full_name: '',
+      wallet_tag: 'sara_1',
+      amount_cents: '2500',
+      currency: 'EGP',
+      note: null,
+      status: 'pending',
+      created_at: '2026-12-22T10:00:00Z',
+    };
+    (supabase.rpc as jest.Mock).mockReset().mockResolvedValue({ data: [row], error: null });
+    const [request] = await listMoneyRequests();
+    expect(request).toMatchObject({
+      incoming: true,
+      amountCents: 2500,
+      other: { id: 'u', name: '@sara_1', walletTag: 'sara_1' },
+      status: 'pending',
+    });
+    expect(request.note).toBeUndefined();
   });
 });
 

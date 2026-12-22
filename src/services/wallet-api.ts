@@ -9,6 +9,7 @@ import { addMonths, format, parseISO } from 'date-fns';
 import type {
   Contact,
   ExpenseCategory,
+  MoneyRequest,
   MonthlyTotal,
   Profile,
   Transaction,
@@ -36,6 +37,10 @@ const ERROR_MESSAGES: Record<string, () => string> = {
   invalid_date: () => t('Choose a day in the past year.'),
   note_too_long: () => t('The note is too long (280 characters max).'),
   cannot_send_to_self: () => t("You can't send money to yourself."),
+  cannot_request_from_self: () => t("You can't ask yourself for money."),
+  request_already_pending: () => t('You already have a request waiting for this person.'),
+  request_closed: () => t('This request is no longer open.'),
+  too_many_requests: () => t('You have sent too many requests today. Try again tomorrow.'),
   recipient_not_found: () => t("We couldn't find that recipient."),
   currency_mismatch: () => t("The recipient's wallet uses a different currency."),
   insufficient_funds: () => t("You don't have enough balance for this."),
@@ -560,6 +565,70 @@ export async function sendMoney(input: {
       p_idempotency_key: input.idempotencyKey,
     })
   ) as string;
+}
+
+export async function requestMoney(input: {
+  payerId: string;
+  amountCents: number;
+  note?: string;
+}): Promise<string> {
+  return check(
+    await supabase.rpc('request_money', {
+      p_payer_id: input.payerId,
+      p_amount_cents: input.amountCents,
+      p_note: input.note?.trim() || null,
+    })
+  ) as string;
+}
+
+/** Both directions, open ones first. */
+export async function listMoneyRequests(): Promise<MoneyRequest[]> {
+  const rows = check(await supabase.rpc('list_money_requests')) as {
+    id: string;
+    incoming: boolean;
+    other_id: string;
+    full_name: string;
+    wallet_tag: string;
+    amount_cents: number;
+    currency: string;
+    note: string | null;
+    status: MoneyRequest['status'];
+    created_at: string;
+  }[];
+  return rows.map((r) => ({
+    id: r.id,
+    incoming: r.incoming,
+    other: {
+      id: r.other_id,
+      name: r.full_name || `@${r.wallet_tag}`,
+      walletTag: r.wallet_tag,
+      avatar: initials(r.full_name || r.wallet_tag),
+    },
+    amountCents: Number(r.amount_cents),
+    currency: r.currency,
+    note: r.note ?? undefined,
+    status: r.status,
+    createdAt: r.created_at,
+  }));
+}
+
+/** Sends the money and closes the request together. Returns the transaction id. */
+export async function payMoneyRequest(input: {
+  requestId: string;
+  /** One-time token from verifyPin(). */
+  authToken: string;
+}): Promise<string> {
+  return check(
+    await supabase.rpc('pay_money_request', {
+      p_request_id: input.requestId,
+      p_auth_token: input.authToken,
+    })
+  ) as string;
+}
+
+/** Declines a request made to me, or cancels one I made. */
+export async function closeMoneyRequest(requestId: string): Promise<void> {
+  check(await supabase.rpc('close_money_request', { p_request_id: requestId }));
 }
 
 export async function addExpense(input: {

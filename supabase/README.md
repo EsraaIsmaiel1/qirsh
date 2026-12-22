@@ -7,6 +7,7 @@
 | `profiles` | One row per user: name, email, public `wallet_tag` (used on the Receive screen / QR) |
 | `wallets` | Balance in **cents** (`bigint`, can never go negative) |
 | `transactions` | Append-only ledger (only cash expenses, which move no money, can be deleted). A transfer writes two rows (`out` for the sender, `in` for the recipient) linked by `transfer_group` |
+| `money_requests` | One person asking another for money. Both can read it; only the functions below change it |
 | `categories` | Built-in categories (seeded) + user-defined ones |
 | `budgets` | Monthly limit per category per user |
 | `contacts` | Saved recipients (filled automatically after a transfer) |
@@ -22,6 +23,10 @@
 |---|---|
 | `find_recipient(query)` | Exact match on wallet tag or email → `{ id, full_name, wallet_tag }` |
 | `send_money(recipient_id, amount_cents, note?, idempotency_key?)` | Locks both wallets, checks balance + limits, moves the money, writes both ledger rows |
+| `request_money(payer_id, amount_cents, note?)` | Asks someone for money. One open request per person, 3 a day to the same person, 20 a day in all |
+| `list_money_requests()` | Requests I sent and received (last 100, open ones first) |
+| `pay_money_request(request_id, auth_token)` | Payer only: runs `send_money` and marks the request paid in one transaction |
+| `close_money_request(request_id)` | The payer declines, the requester cancels |
 | `add_expense(amount_cents, category_id, note?, deduct_from_wallet = true, idempotency_key?)` | Logs an expense, optionally paid from the wallet |
 | `add_cash_expense(amount_cents, category_id, spent_at, note?, idempotency_key?)` | Logs cash spent on an earlier day (up to a year back). Never touches the balance |
 | `delete_cash_expense(transaction_id)` | Removes one of your own cash expenses. Refuses every row that moved money |
@@ -39,7 +44,7 @@ Refunded top-ups don't count toward the 24h limit (`…_topup_refund_totals`).
 
 ## Payment PIN (`…_payment_pin`, `…_reset_pin`)
 
-`send_money`, `add_expense` (when paid from the wallet) and `delete_my_account` need a one-time token from `verify_pin`.
+`send_money`, `pay_money_request`, `add_expense` (when paid from the wallet) and `delete_my_account` need a one-time token from `verify_pin`.
 
 | Function | What it does |
 |---|---|

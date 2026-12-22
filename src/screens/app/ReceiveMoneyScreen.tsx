@@ -127,6 +127,17 @@ export default function ReceiveMoneyScreen() {
           <Text style={[styles.shareText, { color: palette.foreground }]}>{t('Share QR Code')}</Text>
         </Pressable>
 
+        <Pressable
+          onPress={() => router.push('/(app)/requests')}
+          style={[styles.shareBtn, { backgroundColor: palette.muted }]}
+          accessibilityRole="button"
+        >
+          <DynamicIcon name="users" size={20} color={palette.foreground} />
+          <Text style={[styles.shareText, { color: palette.foreground }]}>
+            {t('Ask someone for money')}
+          </Text>
+        </Pressable>
+
         <View
           style={[
             styles.info,

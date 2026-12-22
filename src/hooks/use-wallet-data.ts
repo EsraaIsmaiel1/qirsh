@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 
 import {
   addExpense,
+  closeMoneyRequest,
   countTransactions,
   deleteCashExpense,
   findRecipient,
@@ -12,12 +13,15 @@ import {
   getWallet,
   listContacts,
   listExpenseCategories,
+  listMoneyRequests,
   listTopups,
   listTransactions,
   monthOf,
   monthRange,
+  payMoneyRequest,
   removeAvatar,
   removeBudget,
+  requestMoney,
   sendMoney,
   setBudget,
   updateProfileName,
@@ -53,6 +57,7 @@ export const walletKeys = {
   monthly: (uid: string, months: number) => ['wallet', uid, 'monthly', months] as const,
   security: (uid: string) => ['wallet', uid, 'security'] as const,
   topups: (uid: string) => ['wallet', uid, 'topups'] as const,
+  requests: (uid: string) => ['wallet', uid, 'requests'] as const,
 };
 
 function useUserId(): string {
@@ -192,6 +197,30 @@ export function useSendMoney() {
   return useMutation({ mutationFn: sendMoney, onSettled: refresh });
 }
 
+export function useMoneyRequests() {
+  const uid = useUserId();
+  return useQuery({
+    queryKey: walletKeys.requests(uid),
+    queryFn: listMoneyRequests,
+    enabled: !!uid,
+  });
+}
+
+export function useRequestMoney() {
+  const refresh = useRefreshWallet();
+  return useMutation({ mutationFn: requestMoney, onSettled: refresh });
+}
+
+export function usePayMoneyRequest() {
+  const refresh = useRefreshWallet();
+  return useMutation({ mutationFn: payMoneyRequest, onSettled: refresh });
+}
+
+export function useCloseMoneyRequest() {
+  const refresh = useRefreshWallet();
+  return useMutation({ mutationFn: closeMoneyRequest, onSettled: refresh });
+}
+
 export function useAddExpense() {
   const refresh = useRefreshWallet();
   return useMutation({ mutationFn: addExpense, onSettled: refresh });
@@ -314,6 +343,8 @@ export function useWalletRealtime() {
         { event: '*', schema: 'public', table: 'wallets', filter: `user_id=eq.${uid}` },
         refresh
       )
+      // Row-level security limits this to requests I sent or received.
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'money_requests' }, refresh)
       .on(
         'postgres_changes',
         {

@@ -71,3 +71,17 @@ export interface MonthlyTotal {
   outCents: number;
   expenseCents: number;
 }
+
+/** One person asking another for money. */
+export type MoneyRequest = {
+  id: string;
+  /** True when someone is asking me. */
+  incoming: boolean;
+  /** The person asking me, or the one I asked. */
+  other: Contact;
+  amountCents: number;
+  currency: string;
+  note?: string;
+  status: 'pending' | 'paid' | 'declined' | 'cancelled';
+  createdAt: string;
+};

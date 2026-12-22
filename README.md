@@ -23,6 +23,7 @@
 **Wallet**
 - Live balance with hide/show, wallet ID (`@sara_6945`) and a QR code to receive money, with an optional amount to request.
 - **Scan to pay**: scan someone's QR code and Send opens with them (and the amount) filled in.
+- **Ask for money**: send someone a request; they pay it with their PIN or decline it.
 - Send money by wallet ID or email, or to recent contacts. You see the balance after the transfer before confirming.
 - Every payment needs a **6-digit PIN**, or **fingerprint / Face ID** as a shortcut.
 - The balance and transactions update **live** when someone sends you money.
@@ -211,6 +212,7 @@ Qirsh has its own identity: a lowercase **q** whose bowl is a coin, with the two
 - [x] Full Arabic interface with right-to-left layout
 - [x] Scan to pay and payment requests by QR code
 - [x] Monthly PDF statements
+- [x] Money requests between users
 - [x] Automated tests and CI
 
 ---

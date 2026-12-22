@@ -12,6 +12,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/src/components/wallet/St
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import {
   useExpenseCategories,
+  useMoneyRequests,
   useProfile,
   useRecentTransactions,
   useRefreshWallet,
@@ -39,6 +40,7 @@ export default function HomeScreen() {
   const wallet = useWallet();
   const recent = useRecentTransactions(5);
   const warnings = budgetWarnings(useExpenseCategories().data ?? []);
+  const asked = (useMoneyRequests().data ?? []).filter((r) => r.incoming && r.status === 'pending');
   const { notificationsSeenAt } = usePrefs();
   const hasUnread = hasUnreadIncoming(recent.data, notificationsSeenAt);
   const refreshWallet = useRefreshWallet();
@@ -114,6 +116,27 @@ export default function HomeScreen() {
             variant="secondary"
           />
         </View>
+
+        {asked.length > 0 ? (
+          <Pressable
+            onPress={() => router.push('/(app)/requests')}
+            style={[styles.budgets, { backgroundColor: palette.card, borderColor: palette.border }]}
+            accessibilityRole="button"
+          >
+            <View style={styles.budgetRow}>
+              <DynamicIcon name="users" size={20} color={palette.primary} />
+              <Text style={[styles.budgetName, { color: palette.foreground }]}>
+                {asked.length === 1
+                  ? t('{name} is asking you for {amount}', {
+                      name: asked[0].other.name,
+                      amount: formatMoney(asked[0].amountCents, asked[0].currency),
+                    })
+                  : t('Money requests waiting: {count}', { count: asked.length })}
+              </Text>
+              <DynamicIcon name="chevron-right" size={20} color={palette.mutedForeground} />
+            </View>
+          </Pressable>
+        ) : null}
 
         {warnings.length > 0 ? (
           <Pressable
