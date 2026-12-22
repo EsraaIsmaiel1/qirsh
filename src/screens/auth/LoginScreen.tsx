@@ -98,7 +98,12 @@ export default function LoginScreen() {
                 secureTextEntry={!showPassword}
                 style={[styles.input, { color: palette.foreground, flex: 1 }]}
               />
-              <Pressable onPress={() => setShowPassword(!showPassword)} hitSlop={8}>
+              <Pressable
+                onPress={() => setShowPassword(!showPassword)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? t('Hide password') : t('Show password')}
+              >
                 <DynamicIcon
                   name={showPassword ? 'eye-off' : 'eye'}
                   size={20}
@@ -140,7 +145,7 @@ export default function LoginScreen() {
               <Text style={{ color: palette.mutedForeground, fontSize: 14 }}>
                 {t("Don't have an account?")}{' '}
               </Text>
-              <Pressable onPress={() => router.push('/(auth)/register')}>
+              <Pressable onPress={() => router.push('/(auth)/register')} accessibilityRole="button">
                 <Text style={{ color: palette.primary, fontWeight: '700', fontSize: 14 }}>
                   {t('Sign Up')}
                 </Text>

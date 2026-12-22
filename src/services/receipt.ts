@@ -2,6 +2,7 @@
  * Transaction receipts: a PDF (expo-print) that the user can save or send,
  * and a short plain-text version for the system share sheet.
  */
+import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { Platform, Share } from 'react-native';
@@ -126,12 +127,36 @@ export async function savePdf(html: string, dialogTitle: string): Promise<void> 
     return;
   }
   const { uri } = await Print.printToFileAsync({ html });
+  await shareFile(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle });
+}
+
+async function shareFile(uri: string, options: Sharing.SharingOptions): Promise<void> {
   if (!(await Sharing.isAvailableAsync())) {
     throw new Error(t('Sharing is not available on this device.'));
   }
-  await Sharing.shareAsync(uri, {
-    mimeType: 'application/pdf',
-    UTI: 'com.adobe.pdf',
+  await Sharing.shareAsync(uri, options);
+}
+
+/** Native: opens the share sheet. Web: downloads the file. */
+export async function saveCsv(csv: string, name: string, dialogTitle: string): Promise<void> {
+  // Without this mark, Excel shows Arabic as gibberish.
+  const content = `\uFEFF${csv}`;
+  if (Platform.OS === 'web') {
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/csv' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.click();
+    // Revoking right away cancels the download in some browsers.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    return;
+  }
+  const file = new File(Paths.cache, name);
+  file.create({ overwrite: true });
+  file.write(content);
+  await shareFile(file.uri, {
+    mimeType: 'text/csv',
+    UTI: 'public.comma-separated-values-text',
     dialogTitle,
   });
 }

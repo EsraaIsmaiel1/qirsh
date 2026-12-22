@@ -29,13 +29,13 @@
 - **Add money** by card or mobile wallet through Paymob; the wallet is credited only by Paymob's signed webhook.
 - Forgot your PIN? Reset it by re-entering your account password.
 - Send again from a contact or a past transfer.
-- **Monthly statements**: save or send any month's wallet activity as a PDF.
+- **Monthly statements**: save or send any month's wallet activity as a PDF or a spreadsheet (CSV).
 - Download or share a PDF receipt for any transaction, and get a push notification when money arrives, even with the app closed.
 - **App lock**: ask for your fingerprint, face or phone passcode when Qirsh opens.
 - Optional two-factor sign-in with an authenticator app, change your email, and sign out other devices.
 
 **Expenses and budgets**
-- Log expenses by category, paid from the wallet or in cash ("tracking only"). A cash expense logged by mistake can be deleted.
+- Log expenses by category, paid from the wallet or in cash ("tracking only"). Cash can be logged up to a month back, and a mistake deleted.
 - Monthly budgets per category, with "budget left after this" before you confirm.
 - Home warns when a budget is 80% used or overspent.
 

@@ -1,10 +1,14 @@
-/** Monthly wallet statement: every row that moved the balance, as a PDF. */
+/** Monthly wallet statement: every row that moved the balance, as a PDF or a spreadsheet. */
+import { format } from 'date-fns';
+
 import { formatDate, isRTL, t } from '@/src/i18n';
 import type { Profile, Transaction, Wallet } from '@/src/types/wallet';
 import { formatCents, formatMoney } from '@/src/utils/money';
 
-import { BRAND, escapeHtml, savePdf, transactionTitle } from './receipt';
+import { BRAND, escapeHtml, saveCsv, savePdf, transactionTitle } from './receipt';
 
+const details = (tx: Transaction) =>
+  `${transactionTitle(tx)} · ${tx.recipient ?? tx.sender ?? tx.category}`;
 const signed = (tx: Transaction) => (tx.direction === 'in' ? tx.amountCents : -tx.amountCents);
 
 /**
@@ -44,12 +48,11 @@ export function buildStatementHtml(
     .join('');
   const body = rows
     .map((tx) => {
-      const details = `${transactionTitle(tx)} · ${tx.recipient ?? tx.sender ?? tx.category}`;
       const amount = `${tx.direction === 'in' ? '+' : '-'}${formatCents(tx.amountCents)}`;
       const balance = tx.balanceAfterCents == null ? '—' : formatCents(tx.balanceAfterCents);
       return (
         `<tr><td>${escapeHtml(formatDate(new Date(tx.date), 'MMM dd, yyyy'))}</td>` +
-        `<td>${escapeHtml(details)}</td><td class="n">${amount}</td><td class="n">${balance}</td></tr>`
+        `<td>${escapeHtml(details(tx))}</td><td class="n">${amount}</td><td class="n">${balance}</td></tr>`
       );
     })
     .join('');
@@ -98,9 +101,46 @@ export function buildStatementHtml(
 </body></html>`;
 }
 
+/** Names and notes come from other people, so none may run as a formula when the file is opened. */
+function csvText(value: string): string {
+  const safe = /^\s*[=+\-@]/.test(value) ? `'${value}` : value;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+const csvMoney = (cents?: number) => (cents == null ? '' : (cents / 100).toFixed(2));
+
+export function buildStatementCsv(rows: Transaction[], currency: string): string {
+  const header = [
+    t('Date'),
+    t('Details'),
+    t('Note'),
+    `${t('Amount')} (${currency})`,
+    t('Balance after'),
+  ].map(csvText);
+  const lines = rows.map((tx) => [
+    format(new Date(tx.date), 'yyyy-MM-dd HH:mm'),
+    csvText(details(tx)),
+    csvText(tx.note ?? ''),
+    csvMoney(signed(tx)),
+    csvMoney(tx.balanceAfterCents),
+  ]);
+  return [header, ...lines].map((line) => line.join(',')).join('\r\n');
+}
+
+export type StatementFormat = 'pdf' | 'csv';
+
 export async function downloadStatement(
   account: Parameters<typeof buildStatementHtml>[0],
-  summary: ReturnType<typeof summarize>
+  summary: ReturnType<typeof summarize>,
+  as: StatementFormat
 ): Promise<void> {
+  if (as === 'csv') {
+    await saveCsv(
+      buildStatementCsv(summary.rows, account.wallet.currency),
+      `qirsh-${format(account.month, 'yyyy-MM')}.csv`,
+      t('Save or send statement')
+    );
+    return;
+  }
   await savePdf(buildStatementHtml(account, summary), t('Save or send statement'));
 }

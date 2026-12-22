@@ -16,7 +16,6 @@ import {
   useRefreshWallet,
 } from '@/src/hooks/use-wallet-data';
 import { walletErrorMessage } from '@/src/services/wallet-api';
-import { useSession } from '@/src/store/session-store';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import { formatDate, useT } from '@/src/i18n';
 
@@ -28,7 +27,6 @@ export default function AnalyticsScreen() {
   const router = useRouter();
   const { palette } = useWalletTheme();
   const t = useT();
-  const { session } = useSession();
   const [monthsBack, setMonthsBack] = useState(0);
   const monthlyQuery = useMonthlyTotals(MONTHS);
   const months = monthlyQuery.data ?? [];
@@ -36,9 +34,10 @@ export default function AnalyticsScreen() {
   const selected = months[index];
   const categoriesQuery = useExpenseCategories(selected?.month);
   const monthName = selected ? formatDate(parseISO(selected.month), 'MMMM yyyy') : '';
-  // Nothing to see before the account was opened.
-  const hasOlder =
-    index > 0 && selected.month.slice(0, 7) > (session?.user.created_at ?? '').slice(0, 7);
+  // Stop at the first month with any activity.
+  const hasOlder = months
+    .slice(0, Math.max(index, 0))
+    .some((m) => m.inCents > 0 || m.outCents > 0 || m.expenseCents > 0);
   const refreshWallet = useRefreshWallet();
 
   const { categorySpending, totalExpenses } = useMemo(() => {

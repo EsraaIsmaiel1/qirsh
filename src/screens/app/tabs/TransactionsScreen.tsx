@@ -106,6 +106,8 @@ export default function TransactionsScreen() {
                     backgroundColor: active ? palette.primary : palette.muted,
                   },
                 ]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
               >
                 <Text
                   style={{

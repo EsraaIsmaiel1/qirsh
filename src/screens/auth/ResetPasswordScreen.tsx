@@ -198,7 +198,12 @@ export default function ResetPasswordScreen() {
                 autoComplete="new-password"
                 style={[styles.input, { color: palette.foreground }]}
               />
-              <Pressable onPress={() => setShowPassword(!showPassword)} hitSlop={8}>
+              <Pressable
+                onPress={() => setShowPassword(!showPassword)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? t('Hide password') : t('Show password')}
+              >
                 <DynamicIcon
                   name={showPassword ? 'eye-off' : 'eye'}
                   size={20}

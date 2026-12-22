@@ -187,6 +187,7 @@ function SendMoney({ to, linkAmount }: { to: string; linkAmount: string }) {
                 key={q}
                 onPress={() => setAmount(String(q))}
                 style={[styles.quickBtn, { backgroundColor: palette.muted }]}
+                accessibilityRole="button"
               >
                 <Text style={{ fontWeight: '700', color: palette.foreground }}>{q}</Text>
               </Pressable>
@@ -209,6 +210,7 @@ function SendMoney({ to, linkAmount }: { to: string; linkAmount: string }) {
         key={c.id}
         onPress={() => chooseRecipient(c)}
         style={[styles.contactCard, { backgroundColor: palette.card, borderColor: palette.border }]}
+        accessibilityRole="button"
       >
         <LinearContactAvatar text={c.avatar} />
         <View style={styles.contactMid}>

@@ -138,7 +138,12 @@ export default function RegisterScreen() {
                 secureTextEntry={!showPassword}
                 style={[styles.input, { color: palette.foreground, flex: 1 }]}
               />
-              <Pressable onPress={() => setShowPassword(!showPassword)}>
+              <Pressable
+                onPress={() => setShowPassword(!showPassword)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? t('Hide password') : t('Show password')}
+              >
                 <DynamicIcon
                   name={showPassword ? 'eye-off' : 'eye'}
                   size={20}
@@ -201,7 +206,7 @@ export default function RegisterScreen() {
               <Text style={{ color: palette.mutedForeground, fontSize: 14 }}>
                 {t('Already have an account?')}{' '}
               </Text>
-              <Pressable onPress={() => router.push('/(auth)/login')}>
+              <Pressable onPress={() => router.push('/(auth)/login')} accessibilityRole="button">
                 <Text style={{ color: palette.primary, fontWeight: '700', fontSize: 14 }}>
                   {t('Sign In')}
                 </Text>

@@ -4,7 +4,6 @@ import { useEffect } from 'react';
 import {
   addExpense,
   countTransactions,
-  currentMonth,
   deleteCashExpense,
   findRecipient,
   getMonthlyTotals,
@@ -15,6 +14,7 @@ import {
   listExpenseCategories,
   listTopups,
   listTransactions,
+  monthOf,
   monthRange,
   removeAvatar,
   removeBudget,
@@ -140,7 +140,7 @@ export function useContacts() {
 }
 
 /** Categories with what was spent in `month` (YYYY-MM-01, this month by default). */
-export function useExpenseCategories(month = currentMonth()) {
+export function useExpenseCategories(month = monthOf()) {
   const uid = useUserId();
   return useQuery({
     queryKey: [...walletKeys.categories(uid), month],

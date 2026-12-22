@@ -10,7 +10,7 @@ import { Header } from '@/src/components/wallet/Header';
 import { ErrorState, LoadingState } from '@/src/components/wallet/States';
 import { usePeriodTransactions, useProfile, useWallet } from '@/src/hooks/use-wallet-data';
 import { formatDate, useT } from '@/src/i18n';
-import { downloadStatement, summarize } from '@/src/services/statement';
+import { downloadStatement, type StatementFormat, summarize } from '@/src/services/statement';
 import { walletErrorMessage } from '@/src/services/wallet-api';
 import { useSession } from '@/src/store/session-store';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
@@ -31,6 +31,7 @@ export default function StatementsScreen() {
   const profile = useProfile();
   const wallet = useWallet();
   const transactions = usePeriodTransactions();
+  const [fileFormat, setFileFormat] = useState<StatementFormat>('pdf');
   const [busyMonth, setBusyMonth] = useState<number | null>(null);
   const error = profile.error ?? wallet.error;
 
@@ -50,7 +51,11 @@ export default function StatementsScreen() {
           t('No money moved in your wallet in {month}.', { month: formatDate(month, 'MMMM yyyy') })
         );
       } else {
-        await downloadStatement({ month, profile: profile.data, wallet: wallet.data }, summary);
+        await downloadStatement(
+          { month, profile: profile.data, wallet: wallet.data },
+          summary,
+          fileFormat
+        );
       }
     } catch (e) {
       showAlert(t("Couldn't create statement"), walletErrorMessage(e));
@@ -75,8 +80,34 @@ export default function StatementsScreen() {
       ) : (
         <ScrollView contentContainerStyle={styles.scroll}>
           <Text style={[styles.hint, { color: palette.mutedForeground }]}>
-            {t('Choose a month to save or send as a PDF.')}
+            {t('Choose a format, then a month to save or send.')}
           </Text>
+          <View style={styles.formats}>
+            {(['pdf', 'csv'] as const).map((value) => {
+              const active = value === fileFormat;
+              return (
+                <Pressable
+                  key={value}
+                  onPress={() => setFileFormat(value)}
+                  style={[
+                    styles.format,
+                    { backgroundColor: active ? palette.primary : palette.muted },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                >
+                  <Text
+                    style={{
+                      fontWeight: '700',
+                      color: active ? palette.primaryForeground : palette.mutedForeground,
+                    }}
+                  >
+                    {value === 'pdf' ? t('PDF') : t('Spreadsheet (CSV)')}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
           <View
             style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
           >
@@ -117,6 +148,14 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { paddingHorizontal: 17, paddingTop: 16, paddingBottom: 40, gap: 12 },
   hint: { fontSize: 13 },
+  formats: { flexDirection: 'row', gap: 8 },
+  format: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+  },
   card: { borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16 },
   row: {
     flexDirection: 'row',

@@ -23,9 +23,10 @@
 | `find_recipient(query)` | Exact match on wallet tag or email → `{ id, full_name, wallet_tag }` |
 | `send_money(recipient_id, amount_cents, note?, idempotency_key?)` | Locks both wallets, checks balance + limits, moves the money, writes both ledger rows |
 | `add_expense(amount_cents, category_id, note?, deduct_from_wallet = true, idempotency_key?)` | Logs an expense, optionally paid from the wallet |
+| `add_cash_expense(amount_cents, category_id, spent_at, note?, idempotency_key?)` | Logs cash spent on an earlier day (up to a year back). Never touches the balance |
 | `delete_cash_expense(transaction_id)` | Removes one of your own cash expenses. Refuses every row that moved money |
 | `spending_by_category(from?, to?)` | Spent vs budget per category (defaults to this month) |
-| `monthly_totals(months = 6)` | In / out / expense totals per month for the Analytics chart |
+| `monthly_totals(months = 6, tz = 'UTC')` | In / out / expense totals per month, cut in that time zone, for Analytics |
 
 Errors come back as stable codes in `error.message`, for example `insufficient_funds`, `daily_limit_exceeded`,
 `recipient_not_found`, `cannot_send_to_self`, `amount_exceeds_limit`, `invalid_amount`.

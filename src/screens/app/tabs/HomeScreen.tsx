@@ -148,7 +148,10 @@ export default function HomeScreen() {
             <Text style={[styles.sheetTitle, { color: palette.foreground }]}>
               {t('Recent Transactions')}
             </Text>
-            <Pressable onPress={() => router.push('/(app)/(tabs)/transactions')}>
+            <Pressable
+              onPress={() => router.push('/(app)/(tabs)/transactions')}
+              accessibilityRole="button"
+            >
               <Text style={{ color: palette.primary, fontWeight: '700', fontSize: 14 }}>
                 {t('See All')}
               </Text>

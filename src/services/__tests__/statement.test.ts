@@ -1,6 +1,6 @@
 import type { Transaction } from '@/src/types/wallet';
 
-import { buildStatementHtml, summarize } from '../statement';
+import { buildStatementCsv, buildStatementHtml, summarize } from '../statement';
 
 const tx = (over: Partial<Transaction>): Transaction => ({
   id: 'id',
@@ -45,6 +45,22 @@ describe('statement', () => {
       openingCents: undefined,
       closingCents: undefined,
     });
+  });
+
+  it('writes a spreadsheet with plain numbers, and no formulas from names or notes', () => {
+    const lines = buildStatementCsv(
+      [
+        tx({ direction: 'in', amountCents: 123456, balanceAfterCents: 200000, note: 'a "b", c' }),
+        tx({ amountCents: 5, recipient: 'Sara', note: '=HYPERLINK("http://x")' }),
+        tx({ recipient: 'Sara', note: ' +1' }),
+      ],
+      'EGP'
+    ).split('\r\n');
+    expect(lines).toHaveLength(4);
+    expect(lines[0]).toContain('"Amount (EGP)"');
+    expect(lines[1]).toContain('"a ""b"", c",1234.56,2000.00');
+    expect(lines[2]).toContain('"\'=HYPERLINK(""http://x"")",-0.05,');
+    expect(lines[3]).toContain('"\' +1"');
   });
 
   it('escapes names that contain HTML', () => {

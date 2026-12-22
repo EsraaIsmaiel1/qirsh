@@ -65,7 +65,7 @@ export default function OnboardingScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
       <View style={styles.skipRow}>
         <LanguageToggle color={palette.primary} />
-        <Pressable onPress={handleSkip} hitSlop={8}>
+        <Pressable onPress={handleSkip} hitSlop={8} accessibilityRole="button">
           <Text style={[styles.skip, { color: palette.mutedForeground }]}>{t('Skip')}</Text>
         </Pressable>
       </View>

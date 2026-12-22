@@ -1,3 +1,4 @@
+import { subDays } from 'date-fns';
 import { useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import {
@@ -17,7 +18,7 @@ import { Header } from '@/src/components/wallet/Header';
 import { EmptyState, ErrorState, LoadingState } from '@/src/components/wallet/States';
 import { useAddExpense, useExpenseCategories, useWallet } from '@/src/hooks/use-wallet-data';
 import { usePinGate } from '@/src/hooks/use-pin-gate';
-import { walletErrorMessage } from '@/src/services/wallet-api';
+import { monthOf, walletErrorMessage } from '@/src/services/wallet-api';
 import {
   formatCents,
   newIdempotencyKey,
@@ -25,7 +26,10 @@ import {
   sanitizeAmountInput,
 } from '@/src/utils/money';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
-import { useT } from '@/src/i18n';
+import { formatDate, useT } from '@/src/i18n';
+
+// shortcut: cash can be logged up to a month back; the database allows a year if this grows.
+const DAYS_BACK = 31;
 
 type Step = 'amount' | 'category' | 'confirm';
 
@@ -44,10 +48,15 @@ export default function AddExpenseScreen() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [paidFromWallet, setPaidFromWallet] = useState(true);
+  const [daysAgo, setDaysAgo] = useState(0);
   const idempotencyKey = useRef<string>(newIdempotencyKey());
 
   const expenseCategories = categoriesQuery.data ?? [];
   const cat = expenseCategories.find((c) => c.id === selectedCategory);
+  const spentDaysAgo = paidFromWallet ? 0 : daysAgo;
+  // The budget that matters is the one for the month the money was spent in.
+  const spentMonth = useExpenseCategories(monthOf(subDays(new Date(), spentDaysAgo)));
+  const spentMonthCat = spentMonth.data?.find((c) => c.id === selectedCategory);
   const amountCents = parseAmountToCents(amount);
   const currency = wallet.data?.currency ?? 'EGP';
   const balanceCents = wallet.data?.balanceCents;
@@ -91,6 +100,7 @@ export default function AddExpenseScreen() {
         deductFromWallet: paidFromWallet,
         idempotencyKey: idempotencyKey.current,
         authToken,
+        spentAt: spentDaysAgo > 0 ? subDays(new Date(), spentDaysAgo) : undefined,
       });
       router.replace('/(app)/(tabs)/home');
     } catch (e) {
@@ -158,6 +168,7 @@ export default function AddExpenseScreen() {
                   styles.catCell,
                   { backgroundColor: palette.card, borderColor: palette.border },
                 ]}
+                accessibilityRole="button"
               >
                 <View
                   style={[
@@ -195,7 +206,9 @@ export default function AddExpenseScreen() {
 
   const amt = amountCents ?? 0;
   const remaining =
-    cat && cat.budgetCents != null ? cat.budgetCents - cat.spentCents - amt : null;
+    spentMonthCat && spentMonthCat.budgetCents != null
+      ? spentMonthCat.budgetCents - spentMonthCat.spentCents - amt
+      : null;
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
@@ -238,9 +251,11 @@ export default function AddExpenseScreen() {
                 color: remaining != null && remaining < 0 ? palette.error : palette.foreground,
               }}
             >
-              {remaining == null
-                ? t('No budget set')
-                : `${remaining < 0 ? '-' : ''}${currency} ${formatCents(Math.abs(remaining))}`}
+              {!spentMonthCat
+                ? '…'
+                : remaining == null
+                  ? t('No budget set')
+                  : `${remaining < 0 ? '-' : ''}${currency} ${formatCents(Math.abs(remaining))}`}
             </Text>
           </View>
           <View style={[styles.rowBetween, { alignItems: 'center' }]}>
@@ -259,6 +274,48 @@ export default function AddExpenseScreen() {
               trackColor={{ true: palette.primary, false: palette.muted }}
             />
           </View>
+          {!paidFromWallet ? (
+            <View>
+              <Text style={[styles.smallMuted, { color: palette.mutedForeground }]}>
+                {t('When did you spend it?')}
+              </Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.days}
+              >
+                {Array.from({ length: DAYS_BACK + 1 }, (_, n) => {
+                  const active = n === daysAgo;
+                  return (
+                    <Pressable
+                      key={n}
+                      onPress={() => setDaysAgo(n)}
+                      disabled={loading}
+                      style={[
+                        styles.day,
+                        { backgroundColor: active ? palette.primary : palette.muted },
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                    >
+                      <Text
+                        style={{
+                          fontWeight: '600',
+                          color: active ? palette.primaryForeground : palette.foreground,
+                        }}
+                      >
+                        {n === 0
+                          ? t('Today')
+                          : n === 1
+                            ? t('Yesterday')
+                            : formatDate(subDays(new Date(), n), 'EEE d MMM')}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          ) : null}
           {overBalance && balanceCents != null ? (
             <Text style={{ color: palette.error, fontSize: 13, marginTop: 4 }}>
               {t(
@@ -354,6 +411,8 @@ const styles = StyleSheet.create({
   catTitle: { fontSize: 18, fontWeight: '700' },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, marginVertical: 12 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
+  days: { gap: 8, paddingVertical: 4 },
+  day: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 12 },
   label: { fontWeight: '600', marginBottom: 8 },
   textarea: {
     borderRadius: 16,

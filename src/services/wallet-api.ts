@@ -4,6 +4,7 @@
  * src/hooks/use-wallet-data.ts, which wrap these functions in React Query.
  */
 import type { PostgrestError } from '@supabase/supabase-js';
+import { addMonths, format, parseISO } from 'date-fns';
 
 import type {
   Contact,
@@ -32,6 +33,7 @@ const ERROR_MESSAGES: Record<string, () => string> = {
   invalid_amount: () => t('Please enter a valid amount.'),
   amount_exceeds_limit: () => t('This amount is above the per-transfer limit.'),
   daily_limit_exceeded: () => t('You have reached your daily sending limit. Try again tomorrow.'),
+  invalid_date: () => t('Choose a day in the past year.'),
   note_too_long: () => t('The note is too long (280 characters max).'),
   cannot_send_to_self: () => t("You can't send money to yourself."),
   recipient_not_found: () => t("We couldn't find that recipient."),
@@ -351,22 +353,19 @@ export async function findRecipient(query: string): Promise<Contact | null> {
   };
 }
 
-/** First day of this month, YYYY-MM-DD. */
-export function currentMonth(): string {
-  return `${new Date().toISOString().slice(0, 7)}-01`;
+/** First day of a date's month (today by default) in the phone's time zone, YYYY-MM-DD. */
+export function monthOf(date = new Date()): string {
+  return format(date, 'yyyy-MM-01');
 }
 
-/** Start and end of a YYYY-MM-DD month in UTC, the way monthly_totals() cuts months. */
+/** Start and end of a YYYY-MM-DD month in the phone's time zone. */
 export function monthRange(month: string): { from: string; before: string } {
-  const start = new Date(month);
-  return {
-    from: start.toISOString(),
-    before: new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1)).toISOString(),
-  };
+  const start = parseISO(month);
+  return { from: start.toISOString(), before: addMonths(start, 1).toISOString() };
 }
 
 /** Expense categories with the spending in a month (this one by default) and the user's budget. */
-export async function listExpenseCategories(month = currentMonth()): Promise<ExpenseCategory[]> {
+export async function listExpenseCategories(month = monthOf()): Promise<ExpenseCategory[]> {
   const { from, before } = monthRange(month);
   // RLS only returns the user's own rows when filtering out built-ins (user_id null).
   const [spending, own] = await Promise.all([
@@ -394,7 +393,8 @@ export async function listExpenseCategories(month = currentMonth()): Promise<Exp
 }
 
 export async function getMonthlyTotals(months = 6): Promise<MonthlyTotal[]> {
-  const rows = check(await supabase.rpc('monthly_totals', { p_months: months })) as {
+  const p_tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC';
+  const rows = check(await supabase.rpc('monthly_totals', { p_months: months, p_tz })) as {
     month: string;
     in_cents: number;
     out_cents: number;
@@ -570,7 +570,20 @@ export async function addExpense(input: {
   idempotencyKey: string;
   /** Required when deductFromWallet is true. */
   authToken?: string;
+  /** For cash spent on an earlier day. Wallet payments always happen now. */
+  spentAt?: Date;
 }): Promise<string> {
+  if (input.spentAt && !input.deductFromWallet) {
+    return check(
+      await supabase.rpc('add_cash_expense', {
+        p_amount_cents: input.amountCents,
+        p_category_id: input.categoryId,
+        p_spent_at: input.spentAt.toISOString(),
+        p_note: input.note?.trim() || null,
+        p_idempotency_key: input.idempotencyKey,
+      })
+    ) as string;
+  }
   return check(
     await supabase.rpc('add_expense', {
       p_amount_cents: input.amountCents,

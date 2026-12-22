@@ -10,7 +10,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/src/components/wallet/St
 import { TransactionItem } from '@/src/components/wallet/TransactionItem';
 import { useCategoryTransactions, useExpenseCategories } from '@/src/hooks/use-wallet-data';
 import { formatDate, useT } from '@/src/i18n';
-import { currentMonth, walletErrorMessage } from '@/src/services/wallet-api';
+import { monthOf, walletErrorMessage } from '@/src/services/wallet-api';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import { formatMoney } from '@/src/utils/money';
 
@@ -22,7 +22,7 @@ export default function CategoryScreen() {
   // The month comes from the address, so don't trust its shape.
   const month = /^\d{4}-(0[1-9]|1[0-2])-01$/.test(params.month ?? '')
     ? (params.month as string)
-    : currentMonth();
+    : monthOf();
   const categories = useExpenseCategories(month);
   const transactions = useCategoryTransactions(params.id, month);
   const category = categories.data?.find((c) => c.id === params.id);

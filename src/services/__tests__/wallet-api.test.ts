@@ -1,6 +1,8 @@
 import { supabase } from '../supabase';
 import {
+  addExpense,
   listTransactions,
+  monthOf,
   monthRange,
   normalizeNickname,
   topupState,
@@ -14,7 +16,7 @@ import {
 // Jest hoists this above the imports. The real client needs env vars and AsyncStorage;
 // these tests never hit the network.
 jest.mock('../supabase', () => ({
-  supabase: { from: jest.fn(), storage: { from: jest.fn() } },
+  supabase: { from: jest.fn(), rpc: jest.fn(), storage: { from: jest.fn() } },
 }));
 
 describe('validateCategoryName', () => {
@@ -39,12 +41,33 @@ describe('validateCategoryName', () => {
   });
 });
 
-describe('monthRange', () => {
+describe('addExpense', () => {
+  const expense = { amountCents: 500, categoryId: 'c', idempotencyKey: 'k' };
+  const spentAt = new Date(2026, 11, 1);
+
   it.each([
-    ['2026-02-01', '2026-02-01T00:00:00.000Z', '2026-03-01T00:00:00.000Z'],
-    ['2026-12-01', '2026-12-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z'],
-  ])('%p', (month, from, before) => {
-    expect(monthRange(month)).toEqual({ from, before });
+    ['cash on an earlier day', { deductFromWallet: false, spentAt }, 'add_cash_expense'],
+    ['cash today', { deductFromWallet: false }, 'add_expense'],
+    // A wallet payment must never skip add_expense, which checks the PIN.
+    ['a wallet payment', { deductFromWallet: true, spentAt }, 'add_expense'],
+  ])('%s', async (_, input, fn) => {
+    (supabase.rpc as jest.Mock).mockReset().mockResolvedValue({ data: 'id', error: null });
+    await addExpense({ ...expense, ...input });
+    expect((supabase.rpc as jest.Mock).mock.calls.map((call) => call[0])).toEqual([fn]);
+  });
+});
+
+describe('monthRange', () => {
+  it('runs from midnight to midnight where the phone is, across a year end', () => {
+    expect(monthRange('2026-12-01')).toEqual({
+      from: new Date(2026, 11, 1).toISOString(),
+      before: new Date(2027, 0, 1).toISOString(),
+    });
+  });
+
+  it('puts the first and last minute of a month in that month', () => {
+    expect(monthOf(new Date(2026, 11, 1, 0, 1))).toBe('2026-12-01');
+    expect(monthOf(new Date(2026, 11, 31, 23, 59))).toBe('2026-12-01');
   });
 });
 

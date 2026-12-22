@@ -149,7 +149,11 @@ export default function TwoFactorScreen() {
               {setup.secret}
             </Text>
           </Pressable>
-          <Pressable onPress={() => void Linking.openURL(setup.uri)} hitSlop={8}>
+          <Pressable
+            onPress={() => void Linking.openURL(setup.uri)}
+            hitSlop={8}
+            accessibilityRole="button"
+          >
             <Text style={[styles.link, { color: palette.primary }]}>
               {t('Open in authenticator app on this phone')}
             </Text>
