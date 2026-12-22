@@ -1,6 +1,6 @@
 import { createHmac } from 'crypto';
 
-import { hmacString, verifyHmac } from './paymob';
+import { callbackAction, hmacString, verifyHmac } from './paymob';
 
 // The sample transaction from Paymob's HMAC docs.
 const obj = {
@@ -42,5 +42,22 @@ describe('Paymob HMAC', () => {
     await expect(verifyHmac({ ...obj, amount_cents: 1 }, good, secret)).resolves.toBe(false);
     await expect(verifyHmac(obj, good, 'other')).resolves.toBe(false);
     await expect(verifyHmac(obj, '', secret)).resolves.toBe(false);
+  });
+});
+
+describe('callbackAction', () => {
+  it('settles a payment', () => {
+    expect(callbackAction({ ...obj })).toBe('settle');
+    expect(callbackAction({ ...obj, success: false })).toBe('settle');
+  });
+
+  it('reverses a successful refund or void', () => {
+    expect(callbackAction({ ...obj, is_refund: true })).toBe('reverse');
+    expect(callbackAction({ ...obj, is_void: true })).toBe('reverse');
+  });
+
+  it('ignores pending callbacks and failed refunds', () => {
+    expect(callbackAction({ ...obj, pending: true })).toBe('ignore');
+    expect(callbackAction({ ...obj, is_refund: true, success: false })).toBe('ignore');
   });
 });
