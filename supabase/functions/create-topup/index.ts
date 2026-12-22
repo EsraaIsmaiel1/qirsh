@@ -1,9 +1,10 @@
 // Starts an "Add money" payment: checks limits as the user, creates a Paymob
 // intention, and returns the Unified Checkout URL for the app to open.
 // Secrets: PAYMOB_SECRET_KEY, PAYMOB_PUBLIC_KEY, PAYMOB_INTEGRATION_IDS (comma-separated).
+// Optional: APP_WEB_ORIGINS (comma-separated) to allow returning to the web app after paying.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-import { CHECKOUT_URL, INTENTION_URL } from '../_shared/paymob.ts';
+import { allowedReturnUrl, CHECKOUT_URL, INTENTION_URL } from '../_shared/paymob.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 
@@ -41,8 +42,12 @@ Deno.serve(async (req) => {
   if (!user) return reply(401, { error: 'not_authenticated' });
 
   let amountCents: unknown;
+  let returnUrl: string | null = null;
   try {
-    amountCents = (await req.json()).amount_cents;
+    const body = await req.json();
+    amountCents = body.amount_cents;
+    const webOrigins = (Deno.env.get('APP_WEB_ORIGINS') ?? '').split(',').map((s) => s.trim());
+    returnUrl = allowedReturnUrl(body.return_url, webOrigins.filter(Boolean));
   } catch {
     return reply(400, { error: 'invalid_amount' });
   }
@@ -77,6 +82,8 @@ Deno.serve(async (req) => {
       },
       special_reference: topupId,
       notification_url: `${SUPABASE_URL}/functions/v1/paymob-webhook`,
+      // Paymob supports this for card and wallet payments; without it the user closes the page.
+      ...(returnUrl ? { redirection_url: returnUrl } : {}),
     }),
   });
   const intention = await res.json().catch(() => null);

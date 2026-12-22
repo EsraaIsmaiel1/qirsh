@@ -432,3 +432,8 @@ enabled = true
 # Paymob calls this webhook without a Supabase JWT; it checks Paymob's HMAC instead.
 [functions.paymob-webhook]
 verify_jwt = false
+
+# Called by the transactions_queue_push trigger (pg_net), which sends no JWT. It only
+# re-sends a real, recent, not-yet-sent alert, so it needs no secret.
+[functions.send-push]
+verify_jwt = false

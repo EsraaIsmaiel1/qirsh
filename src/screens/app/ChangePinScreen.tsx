@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { AuthError } from '@supabase/supabase-js';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,14 +14,15 @@ import { ErrorState, LoadingState } from '@/src/components/wallet/States';
 import { useSecurityStatus, walletKeys } from '@/src/hooks/use-wallet-data';
 import { updateStoredPin } from '@/src/services/biometric';
 import { pinWeaknessReason, resetPin, setPin } from '@/src/services/security-api';
-import { supabase } from '@/src/services/supabase';
+import { createReauthClient } from '@/src/services/supabase';
 import { WalletApiError, walletErrorMessage } from '@/src/services/wallet-api';
 import { authErrorMessage, useSessionStore } from '@/src/store/session-store';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import { formatDate, useT } from '@/src/i18n';
 
-// 'password' is the Forgot PIN path: the account password replaces the current PIN.
-type Step = 'current' | 'password' | 'new' | 'confirm';
+// 'password' (and 'code' with two-factor on) is the Forgot PIN path: the account
+// password replaces the current PIN.
+type Step = 'current' | 'password' | 'code' | 'new' | 'confirm';
 
 export default function ChangePinScreen() {
   const router = useRouter();
@@ -42,12 +43,13 @@ export default function ChangePinScreen() {
   const [resetting, setResetting] = useState(false);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const reauth = useRef<ReturnType<typeof createReauthClient> | null>(null);
 
   const handleBack = () => {
     if (busy) return;
     setError(null);
     if (step === 'confirm') setStep('new');
-    else if ((step === 'new' || step === 'password') && hasPin) {
+    else if ((step === 'new' || step === 'password' || step === 'code') && hasPin) {
       setResetting(false);
       setPassword('');
       setStep('current');
@@ -59,16 +61,21 @@ export default function ChangePinScreen() {
     setStep('password');
   };
 
-  // Signing in again stamps the session with a fresh password check, which reset_pin() requires.
+  // reset_pin() needs a session with a fresh password check (and the two-factor code, if
+  // the account uses it). That session lives on a separate client, so the app's own
+  // session stays as it is.
   const checkPassword = async () => {
     setError(null);
     setBusy(true);
     try {
-      const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+      const client = createReauthClient();
+      const { error: authError } = await client.auth.signInWithPassword({ email, password });
       if (authError) throw authError;
+      reauth.current = client;
       setPassword('');
       setResetting(true);
-      setStep('new');
+      const { data: aal } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+      setStep(aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2' ? 'code' : 'new');
     } catch (e) {
       setError(
         e instanceof AuthError && /invalid login credentials/i.test(e.message)
@@ -80,11 +87,36 @@ export default function ChangePinScreen() {
     }
   };
 
+  const checkCode = async (code: string) => {
+    const client = reauth.current;
+    if (!client) return setStep('password');
+    setBusy(true);
+    try {
+      const { data: factors } = await client.auth.mfa.listFactors();
+      const factor = factors?.totp[0];
+      if (!factor) throw new Error('no_factor');
+      const { error: verifyError } = await client.auth.mfa.challengeAndVerify({
+        factorId: factor.id,
+        code,
+      });
+      if (verifyError) throw verifyError;
+      setStep('new');
+    } catch (e) {
+      setError(
+        /invalid|expired/i.test(e instanceof Error ? e.message : '')
+          ? t('That code is wrong or expired. Try the current one.')
+          : authErrorMessage(e)
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const save = async (pin: string) => {
     setBusy(true);
     try {
       const result = resetting
-        ? (await resetPin(pin), { ok: true as const })
+        ? (await resetPin(pin, reauth.current ?? undefined), { ok: true as const })
         : await setPin(pin, hasPin ? currentPin : undefined);
       if (result.ok) {
         await updateStoredPin(userId, pin);
@@ -131,6 +163,10 @@ export default function ChangePinScreen() {
 
   const onComplete = (pin: string) => {
     setError(null);
+    if (step === 'code') {
+      void checkCode(pin);
+      return;
+    }
     if (step === 'current') {
       setCurrentPin(pin);
       setStep('new');
@@ -164,6 +200,8 @@ export default function ChangePinScreen() {
       ? t('Enter current PIN')
       : step === 'password'
         ? t('Forgot your PIN?')
+        : step === 'code'
+        ? t('Enter your sign-in code')
         : step === 'new'
         ? hasPin
           ? t('Choose a new PIN')
@@ -174,6 +212,8 @@ export default function ChangePinScreen() {
       ? t('To change your PIN, first confirm the one you use now.')
       : step === 'password'
         ? t('Enter your account password to set a new PIN.')
+        : step === 'code'
+        ? t('Open your authenticator app and enter the 6-digit code for Qirsh.')
         : step === 'new'
         ? t('6 digits. Avoid easy ones like 123456 or your birth year.')
         : t('Enter the same 6 digits again.');

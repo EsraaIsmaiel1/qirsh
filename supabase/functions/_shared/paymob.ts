@@ -77,5 +77,24 @@ export function callbackAction(obj: Json): 'reverse' | 'settle' | 'ignore' {
   return 'settle';
 }
 
+/**
+ * Where Paymob may send the user back after checkout. Paymob adds the transaction details to the
+ * URL, so only the app itself (qirsh://, or exp:// in Expo Go) and the given web origins qualify.
+ */
+export function allowedReturnUrl(url: unknown, webOrigins: string[]): string | null {
+  if (typeof url !== 'string' || url.length > 500) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol === 'qirsh:' || parsed.protocol === 'exp:') return url;
+  if ((parsed.protocol === 'https:' || parsed.protocol === 'http:') && webOrigins.includes(parsed.origin)) {
+    return url;
+  }
+  return null;
+}
+
 export const CHECKOUT_URL = 'https://eg.checkout.paymob.com/';
 export const INTENTION_URL = 'https://accept.paymob.com/v1/intention/';

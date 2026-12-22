@@ -33,6 +33,21 @@ export const supabase = createClient(supabaseUrl, supabaseKey, {
   },
 });
 
+/**
+ * A throwaway client for re-checking the password (Forgot PIN). It keeps its session in
+ * memory only, so signing in on it never replaces or downgrades the app's own session.
+ */
+export function createReauthClient() {
+  return createClient(supabaseUrl!, supabaseKey!, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      storageKey: 'qirsh-reauth',
+    },
+  });
+}
+
 // Supabase recommends refreshing the session only while the app is in the
 // foreground on React Native, so tokens don't silently expire in the background.
 if (Platform.OS !== 'web') {

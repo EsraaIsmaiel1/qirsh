@@ -43,6 +43,7 @@ const ERROR_MESSAGES: Record<string, () => string> = {
   authorization_expired: () => t('Your PIN confirmation expired. Please try again.'),
   pin_too_weak: () => t('That PIN is too easy to guess. Choose another one.'),
   reauth_required: () => t('Please enter your password again to reset your PIN.'),
+  mfa_required: () => t('Sign in again with your authenticator app code to continue.'),
   topup_too_small: () => t('The smallest top-up is EGP 10.00.'),
   topup_too_large: () => t('The largest top-up is EGP 20,000.00.'),
   topups_not_configured: () => t('Adding money is not available yet.'),
@@ -527,9 +528,12 @@ export async function addExpense(input: {
  * Add money: the create-topup edge function creates a Paymob payment and returns its
  * checkout page. The wallet is only credited later, by Paymob's webhook.
  */
-export async function startTopup(amountCents: number): Promise<{ checkoutUrl: string }> {
+export async function startTopup(
+  amountCents: number,
+  returnUrl: string
+): Promise<{ checkoutUrl: string }> {
   const { data, error } = await supabase.functions.invoke('create-topup', {
-    body: { amount_cents: amountCents },
+    body: { amount_cents: amountCents, return_url: returnUrl },
   });
   if (error) {
     // The function answers errors as { error: code }; FunctionsHttpError keeps the response.

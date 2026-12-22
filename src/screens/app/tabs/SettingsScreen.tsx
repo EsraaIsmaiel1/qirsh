@@ -17,6 +17,7 @@ import {
   useTransactionCount,
   useWallet,
 } from '@/src/hooks/use-wallet-data';
+import { supabase } from '@/src/services/supabase';
 import { deleteMyAccount, walletErrorMessage } from '@/src/services/wallet-api';
 import {
   notificationsSupported,
@@ -29,7 +30,7 @@ import {
   isBiometricAvailable,
   isBiometricEnabled,
 } from '@/src/services/biometric';
-import { useSession } from '@/src/store/session-store';
+import { authErrorMessage, useSession } from '@/src/store/session-store';
 import { formatCents, initials } from '@/src/utils/money';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import { useLanguageStore, useT } from '@/src/i18n';
@@ -148,6 +149,25 @@ export default function SettingsScreen() {
   const handleLogout = async () => {
     await signOut();
     router.replace('/(auth)/login');
+  };
+
+  const signOutOthers = () => {
+    Alert.alert(
+      t('Sign out other devices?'),
+      t('Every other phone or browser signed in to your account will be signed out. This one stays signed in.'),
+      [
+        { text: t('Cancel'), style: 'cancel' },
+        {
+          text: t('Sign out others'),
+          style: 'destructive',
+          onPress: async () => {
+            const { error } = await supabase.auth.signOut({ scope: 'others' });
+            if (error) Alert.alert(t('Something went wrong'), authErrorMessage(error));
+            else Alert.alert(t('Done'), t('Your other devices have been signed out.'));
+          },
+        },
+      ]
+    );
   };
 
   return (
@@ -280,6 +300,29 @@ export default function SettingsScreen() {
             }
             onPress={() => router.push('/(app)/change-pin')}
             showChevron
+          />
+          <SettingsRow
+            palette={palette}
+            icon="shield"
+            title={t('Two-factor sign-in')}
+            subtitle={t('Ask for an authenticator app code when signing in')}
+            onPress={() => router.push('/(app)/two-factor-setup')}
+            showChevron
+          />
+          <SettingsRow
+            palette={palette}
+            icon="mail"
+            title={t('Change email')}
+            subtitle={session?.user.email ?? ''}
+            onPress={() => router.push('/(app)/change-email')}
+            showChevron
+          />
+          <SettingsRow
+            palette={palette}
+            icon="logout"
+            title={t('Sign out other devices')}
+            subtitle={t('Keep only this device signed in')}
+            onPress={signOutOthers}
           />
         </View>
         {pinModal}

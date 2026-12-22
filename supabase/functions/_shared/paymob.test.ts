@@ -1,6 +1,6 @@
 import { createHmac } from 'crypto';
 
-import { callbackAction, hmacString, verifyHmac } from './paymob';
+import { allowedReturnUrl, callbackAction, hmacString, verifyHmac } from './paymob';
 
 // The sample transaction from Paymob's HMAC docs.
 const obj = {
@@ -59,5 +59,25 @@ describe('callbackAction', () => {
   it('ignores pending callbacks and failed refunds', () => {
     expect(callbackAction({ ...obj, pending: true })).toBe('ignore');
     expect(callbackAction({ ...obj, is_refund: true, success: false })).toBe('ignore');
+  });
+});
+
+describe('allowedReturnUrl', () => {
+  const web = ['https://qirsh.app'];
+
+  it('allows the app and listed web origins', () => {
+    expect(allowedReturnUrl('qirsh://add-money', web)).toBe('qirsh://add-money');
+    expect(allowedReturnUrl('exp://192.168.1.5:8081/--/add-money', web)).toBe(
+      'exp://192.168.1.5:8081/--/add-money'
+    );
+    expect(allowedReturnUrl('https://qirsh.app/add-money', web)).toBe('https://qirsh.app/add-money');
+  });
+
+  it('rejects anything else', () => {
+    expect(allowedReturnUrl('https://evil.example/add-money', web)).toBeNull();
+    expect(allowedReturnUrl('https://qirsh.app.evil.example/x', web)).toBeNull();
+    expect(allowedReturnUrl('javascript:alert(1)', web)).toBeNull();
+    expect(allowedReturnUrl('not a url', web)).toBeNull();
+    expect(allowedReturnUrl(42, web)).toBeNull();
   });
 });

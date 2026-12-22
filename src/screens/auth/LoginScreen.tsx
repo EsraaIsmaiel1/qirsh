@@ -36,8 +36,8 @@ export default function LoginScreen() {
     setError(null);
     setLoading(true);
     try {
-      await signIn(email, password);
-      router.replace('/(app)/(tabs)/home');
+      const { needsMfa } = await signIn(email, password);
+      router.replace(needsMfa ? '/(auth)/two-factor' : '/(app)/(tabs)/home');
     } catch (e) {
       setError(authErrorMessage(e));
     } finally {

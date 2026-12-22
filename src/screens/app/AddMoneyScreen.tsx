@@ -1,3 +1,4 @@
+import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useState } from 'react';
@@ -38,16 +39,31 @@ export default function AddMoneyScreen() {
     if (amountCents == null || problem || busy) return;
     setBusy(true);
     try {
-      const { checkoutUrl } = await startTopup(amountCents);
-      // Paymob's page takes the card or wallet payment; its webhook credits the balance.
-      await WebBrowser.openBrowserAsync(checkoutUrl);
+      const returnUrl = Linking.createURL('add-money');
+      const { checkoutUrl } = await startTopup(amountCents, returnUrl);
+      // Paymob's page takes the payment and sends the user back to returnUrl, which closes it.
+      // Only the webhook credits the balance; the success flag here just picks the message.
+      const result = await WebBrowser.openAuthSessionAsync(checkoutUrl, returnUrl);
       await refreshWallet();
-      Alert.alert(
-        t('Payment sent to Paymob'),
-        t('If the payment went through, {amount} will show in your balance in a moment.', {
-          amount: `EGP ${formatCents(amountCents)}`,
-        })
-      );
+      const amountText = `EGP ${formatCents(amountCents)}`;
+      const success =
+        result.type === 'success' ? Linking.parse(result.url).queryParams?.success : null;
+      if (success === 'true') {
+        Alert.alert(
+          t('Payment received'),
+          t('{amount} will show in your balance in a moment.', { amount: amountText })
+        );
+      } else if (success === 'false') {
+        Alert.alert(t("Payment didn't go through"), t('No money was taken. You can try again.'));
+        return;
+      } else {
+        Alert.alert(
+          t('Payment sent to Paymob'),
+          t('If the payment went through, {amount} will show in your balance in a moment.', {
+            amount: amountText,
+          })
+        );
+      }
       router.back();
     } catch (e) {
       Alert.alert(t("Couldn't start the payment"), walletErrorMessage(e));

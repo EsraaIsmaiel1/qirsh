@@ -69,8 +69,8 @@ export async function setPin(newPin: string, currentPin?: string): Promise<PinRe
  * Forgot PIN. Call right after signing in again with the password: the server
  * only accepts it within 5 minutes of a password sign-in. Also clears a PIN lock.
  */
-export async function resetPin(newPin: string): Promise<void> {
-  const { error } = await supabase.rpc('reset_pin', { p_new_pin: newPin });
+export async function resetPin(newPin: string, client = supabase): Promise<void> {
+  const { error } = await client.rpc('reset_pin', { p_new_pin: newPin });
   if (error) fail(error);
 }
 

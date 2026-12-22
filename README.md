@@ -27,7 +27,8 @@
 - The balance and transactions update **live** when someone sends you money.
 - **Add money** by card or mobile wallet through Paymob; the wallet is credited only by Paymob's signed webhook.
 - Forgot your PIN? Reset it by re-entering your account password.
-- Download or share a PDF receipt for any transaction, and get an alert when money arrives.
+- Download or share a PDF receipt for any transaction, and get a push notification when money arrives, even with the app closed.
+- Optional two-factor sign-in with an authenticator app, change your email, and sign out other devices.
 
 **Expenses and budgets**
 - Log expenses by category, paid from the wallet or in cash ("tracking only").
@@ -175,6 +176,16 @@ npx supabase secrets set PAYMOB_SECRET_KEY=... PAYMOB_PUBLIC_KEY=... PAYMOB_HMAC
 ```
 
 More detail on the database and its functions is in [`supabase/README.md`](supabase/README.md).
+
+## Build for a phone
+
+Builds run on EAS (`eas.json`); the app ID is `com.esraaesmaiel.qirsh` on both platforms.
+
+```bash
+npx eas-cli build --profile development --platform android   # dev client: needed for push notifications
+npx eas-cli build --profile preview --platform android       # an APK to share for testing
+npx eas-cli build --profile production                        # store builds
+```
 
 ## Brand
 

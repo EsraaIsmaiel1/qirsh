@@ -1,14 +1,25 @@
 import { Redirect, Stack } from 'expo-router';
+import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { useWalletRealtime } from '@/src/hooks/use-wallet-data';
-import { usePrefsSync } from '@/src/store/prefs-store';
+import { useLanguageStore } from '@/src/i18n';
+import { registerPushToken, unregisterPushToken } from '@/src/services/notifications';
+import { usePrefs, usePrefsSync } from '@/src/store/prefs-store';
 import { useSession } from '@/src/store/session-store';
 
 export default function AppLayout() {
-  const { isReady, isSignedIn } = useSession();
+  const { isReady, isSignedIn, needsMfa } = useSession();
   useWalletRealtime();
   usePrefsSync();
+  const { notificationsEnabled } = usePrefs();
+  const lang = useLanguageStore((s) => s.lang);
+
+  // Push for a closed app follows the "Money received alerts" setting and the app language.
+  useEffect(() => {
+    if (!isSignedIn) return;
+    void (notificationsEnabled ? registerPushToken() : unregisterPushToken());
+  }, [isSignedIn, notificationsEnabled, lang]);
 
   if (!isReady) {
     return (
@@ -19,7 +30,7 @@ export default function AppLayout() {
   }
 
   if (!isSignedIn) {
-    return <Redirect href="/(auth)/login" />;
+    return <Redirect href={needsMfa ? '/(auth)/two-factor' : '/(auth)/login'} />;
   }
 
   return (
@@ -31,6 +42,8 @@ export default function AppLayout() {
       <Stack.Screen name="add-money" />
       <Stack.Screen name="transaction-detail/[id]" />
       <Stack.Screen name="change-pin" />
+      <Stack.Screen name="two-factor-setup" />
+      <Stack.Screen name="change-email" />
       <Stack.Screen name="edit-profile" />
       <Stack.Screen name="budgets" />
       <Stack.Screen name="contacts" />

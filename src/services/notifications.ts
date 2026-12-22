@@ -1,14 +1,17 @@
 /**
- * Local notifications for money received while the app is open (fed by Supabase
- * Realtime in useWalletRealtime). Remote push for a closed app is not set up yet.
+ * "Money received" alerts. While the app is open they are local notifications fed by
+ * Supabase Realtime (useWalletRealtime). When it is closed, the send-push Edge Function
+ * sends a remote push to the token registered here.
  *
  * expo-notifications is loaded lazily so web and screens that never notify
  * don't pay for it.
  */
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
+import { supabase } from './supabase';
 import { formatMoney } from '@/src/utils/money';
-import { t } from '@/src/i18n';
+import { t, useLanguageStore } from '@/src/i18n';
 
 type NotificationsModule = typeof import('expo-notifications');
 
@@ -19,12 +22,17 @@ function loadModule(): Promise<NotificationsModule | null> {
   modulePromise ??= import('expo-notifications')
     .then(async (Notifications) => {
       Notifications.setNotificationHandler({
-        handleNotification: async () => ({
-          shouldShowBanner: true,
-          shouldShowList: true,
-          shouldPlaySound: true,
-          shouldSetBadge: false,
-        }),
+        // The app shows its own local alert while open, so a remote push would be a duplicate.
+        handleNotification: async (notification) => {
+          const trigger = notification.request.trigger as { type?: string } | null;
+          const remote = trigger?.type === 'push';
+          return {
+            shouldShowBanner: !remote,
+            shouldShowList: !remote,
+            shouldPlaySound: !remote,
+            shouldSetBadge: false,
+          };
+        },
       });
       if (Platform.OS === 'android') {
         await Notifications.setNotificationChannelAsync('money', {
@@ -80,5 +88,42 @@ export async function notifyMoneyReceived(input: {
     });
   } catch {
     /* a missed banner is not worth crashing over */
+  }
+}
+
+let registeredToken: string | null = null;
+
+/**
+ * Saves this phone's Expo push token for the signed-in user, in the current language.
+ * Needs notification permission and a development or store build (not Expo Go or a simulator).
+ */
+export async function registerPushToken(): Promise<void> {
+  const Notifications = await loadModule();
+  if (!Notifications) return;
+  try {
+    const { granted } = await Notifications.getPermissionsAsync();
+    if (!granted) return;
+    const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined;
+    const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
+    const { error } = await supabase.rpc('register_push_token', {
+      p_token: token,
+      p_platform: Platform.OS,
+      p_lang: useLanguageStore.getState().lang,
+    });
+    if (!error) registeredToken = token;
+  } catch {
+    /* no push on this device; local alerts still work while the app is open */
+  }
+}
+
+/** Stops pushes to this phone. Call while still signed in. */
+export async function unregisterPushToken(): Promise<void> {
+  if (!registeredToken) return;
+  const token = registeredToken;
+  registeredToken = null;
+  try {
+    await supabase.rpc('unregister_push_token', { p_token: token });
+  } catch {
+    /* the token is dropped server-side once Expo reports it gone */
   }
 }

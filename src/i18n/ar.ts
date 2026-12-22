@@ -112,12 +112,62 @@ export const AR: Record<string, string> = {
   'Change PIN': 'تغيير الرقم السري',
   'PIN changed': 'تم تغيير الرقم السري',
   'PIN reset': 'تمت إعادة تعيين الرقم السري',
+  'Sign in again with your authenticator app code to continue.':
+    'سجّل الدخول مرة أخرى باستخدام رمز تطبيق المصادقة للمتابعة.',
+  'That code is wrong or expired. Try the current one.':
+    'الرمز غير صحيح أو منتهي الصلاحية. جرّب الرمز الحالي.',
+  'Enter your sign-in code': 'أدخل رمز تسجيل الدخول',
+  'Open your authenticator app and enter the 6-digit code for Qirsh.':
+    'افتح تطبيق المصادقة وأدخل الرمز المكوّن من 6 أرقام الخاص بقرش.',
+  'Use a different account': 'استخدام حساب آخر',
+  'Two-factor sign-in': 'التحقق بخطوتين',
+  'Two-factor sign-in is on': 'التحقق بخطوتين مفعّل',
+  'Two-factor sign-in is off': 'التحقق بخطوتين متوقف',
+  'Next time you sign in, Qirsh will ask for a code from your authenticator app.':
+    'في المرة القادمة التي تسجّل فيها الدخول، سيطلب قرش رمزًا من تطبيق المصادقة.',
+  'Turn off two-factor sign-in?': 'إيقاف التحقق بخطوتين؟',
+  'Anyone with your password could then sign in without a code.':
+    'سيتمكن أي شخص يعرف كلمة مرورك من تسجيل الدخول دون رمز.',
+  'Turn off': 'إيقاف',
+  'Set up': 'إعداد',
+  Copied: 'تم النسخ',
+  'Paste this key into your authenticator app.': 'الصق هذا المفتاح في تطبيق المصادقة.',
+  'Scan this code with an authenticator app (Google Authenticator, Microsoft Authenticator or 1Password), or add the key by hand.':
+    'امسح هذا الرمز بتطبيق مصادقة (Google Authenticator أو Microsoft Authenticator أو 1Password)، أو أضف المفتاح يدويًا.',
+  'Copy setup key': 'نسخ مفتاح الإعداد',
+  'Open in authenticator app on this phone': 'فتح في تطبيق المصادقة على هذا الهاتف',
+  'Enter the 6-digit code': 'أدخل الرمز المكوّن من 6 أرقام',
+  'From your authenticator app, to finish setting it up.': 'من تطبيق المصادقة، لإكمال الإعداد.',
+  'With it on, signing in and paying also need a code from an authenticator app, so your password alone is not enough.':
+    'عند تفعيله، يحتاج تسجيل الدخول والدفع أيضًا إلى رمز من تطبيق المصادقة، فلا تكفي كلمة المرور وحدها.',
+  'Ask for an authenticator app code when signing in': 'طلب رمز من تطبيق المصادقة عند تسجيل الدخول',
+  'Change email': 'تغيير البريد الإلكتروني',
+  'Enter a valid email address.': 'أدخل بريدًا إلكترونيًا صحيحًا.',
+  'That is already your email.': 'هذا هو بريدك الإلكتروني الحالي بالفعل.',
+  'Check your email': 'تحقق من بريدك الإلكتروني',
+  'We sent a confirmation link to {email}. Your email changes once you open it. You may also get a link at your current address to approve the change.':
+    'أرسلنا رابط تأكيد إلى {email}. يتغير بريدك الإلكتروني بمجرد فتحه. قد يصلك أيضًا رابط على عنوانك الحالي للموافقة على التغيير.',
+  'Current email: {email}': 'البريد الإلكتروني الحالي: {email}',
+  'New email': 'البريد الإلكتروني الجديد',
+  'Send confirmation link': 'إرسال رابط التأكيد',
+  'Sign out other devices?': 'تسجيل الخروج من الأجهزة الأخرى؟',
+  'Every other phone or browser signed in to your account will be signed out. This one stays signed in.':
+    'سيتم تسجيل خروج كل هاتف أو متصفح آخر مسجّل الدخول إلى حسابك. سيبقى هذا الجهاز مسجّل الدخول.',
+  'Sign out others': 'تسجيل خروج الآخرين',
+  Done: 'تم',
+  'Your other devices have been signed out.': 'تم تسجيل الخروج من أجهزتك الأخرى.',
+  'Sign out other devices': 'تسجيل الخروج من الأجهزة الأخرى',
+  'Keep only this device signed in': 'إبقاء هذا الجهاز فقط مسجّل الدخول',
   'The smallest top-up is EGP 10.00.': 'أقل مبلغ للشحن هو EGP 10.00.',
   'The largest top-up is EGP 20,000.00.': 'أكبر مبلغ للشحن هو EGP 20,000.00.',
   'Adding money is not available yet.': 'إضافة الأموال غير متاحة بعد.',
   "We couldn't reach the payment provider. Please try again.":
     'تعذّر الاتصال بمزوّد الدفع. يرجى المحاولة مرة أخرى.',
   'Payment sent to Paymob': 'تم تحويلك إلى Paymob',
+  'Payment received': 'تم استلام الدفعة',
+  '{amount} will show in your balance in a moment.': 'سيظهر مبلغ {amount} في رصيدك خلال لحظات.',
+  "Payment didn't go through": 'لم تتم عملية الدفع',
+  'No money was taken. You can try again.': 'لم يتم خصم أي مبلغ. يمكنك المحاولة مرة أخرى.',
   'If the payment went through, {amount} will show in your balance in a moment.':
     'إذا تمّت عملية الدفع، سيظهر مبلغ {amount} في رصيدك خلال لحظات.',
   "Couldn't start the payment": 'تعذّر بدء عملية الدفع',
@@ -422,7 +472,6 @@ export const AR: Record<string, string> = {
   'Passwords do not match.': 'كلمتا المرور غير متطابقتين.',
   'Please accept the Terms of Service and Privacy Policy.':
     'يرجى الموافقة على شروط الخدمة وسياسة الخصوصية.',
-  'Check your email': 'تحقق من بريدك الإلكتروني',
   'We sent a confirmation link to {email}. Confirm it, then sign in.':
     'أرسلنا رابط تأكيد إلى {email}. أكّده ثم سجّل الدخول.',
   'Create Account': 'إنشاء حساب',
