@@ -58,10 +58,10 @@ Refunded top-ups don't count toward the 24h limit (`…_topup_refund_totals`).
 * With an authenticator app (TOTP) set up, `verify_pin` and `reset_pin` raise `mfa_required` unless the session passed it (JWT `aal2`). Every money movement needs a `verify_pin` token, so a password alone can't move money.
 * `profiles.email` follows the login email once the user confirms a change (trigger on `auth.users`).
 
-## Push notifications (`…_push_notifications`)
+## Push notifications (`…_push_notifications`, `…_money_request_push`)
 
-* The app saves its Expo push token with `register_push_token(token, platform, lang)` when "Money received alerts" is on.
-* A trigger on `transactions` calls the `send-push` Edge Function (through `pg_net`) for each incoming transfer. It reads the transaction itself and sends once per transaction.
+* The app saves its Expo push token with `register_push_token(token, platform, lang)` when "Money alerts" is on.
+* A trigger on `transactions` calls the `send-push` Edge Function (through `pg_net`) for each incoming transfer, and one on `money_requests` does for each new request. It reads the row itself and sends once per row.
 * Set the project URL in Vault once, or nothing is sent:
 
 ```sql

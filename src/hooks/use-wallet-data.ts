@@ -33,7 +33,7 @@ import {
   renameContact,
   saveContact,
 } from '@/src/services/wallet-api';
-import { notifyMoneyReceived } from '@/src/services/notifications';
+import { notifyMoneyReceived, notifyMoneyRequested } from '@/src/services/notifications';
 import { usePrefsStore } from '@/src/store/prefs-store';
 import { getSecurityStatus } from '@/src/services/security-api';
 import { supabase } from '@/src/services/supabase';
@@ -344,7 +344,25 @@ export function useWalletRealtime() {
         refresh
       )
       // Row-level security limits this to requests I sent or received.
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'money_requests' }, refresh)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'money_requests' },
+        async (payload) => {
+          void refresh();
+          const row = payload.new as { id?: string; payer_id?: string };
+          if (
+            payload.eventType !== 'INSERT' ||
+            row.payer_id !== uid ||
+            !usePrefsStore.getState().prefs.notificationsEnabled
+          ) {
+            return;
+          }
+          // The row has no name in it, so read the request the way the app shows it.
+          const requests = await listMoneyRequests().catch(() => []);
+          const request = requests.find((r) => r.id === row.id);
+          if (request) void notifyMoneyRequested(request);
+        }
+      )
       .on(
         'postgres_changes',
         {

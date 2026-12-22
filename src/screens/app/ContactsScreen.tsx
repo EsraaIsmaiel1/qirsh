@@ -306,6 +306,20 @@ function ContactRow({
 
       {editing ? (
         <View style={styles.editor}>
+          <Pressable
+            onPress={() =>
+              router.push({
+                pathname: '/(app)/send',
+                params: { to: contact.walletTag, request: '1' },
+              })
+            }
+            style={[styles.btn, { backgroundColor: palette.muted }]}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.btnText, { color: palette.foreground }]}>
+              {t('Ask for money')}
+            </Text>
+          </Pressable>
           <TextInput
             value={nickname}
             onChangeText={(text) => {

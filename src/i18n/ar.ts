@@ -472,11 +472,11 @@ export const AR: Record<string, string> = {
     'فعّل البصمة أو بصمة الوجه من إعدادات هاتفك أولًا، ثم حاول مرة أخرى.',
   'Confirm your PIN to turn on fingerprint / Face ID for payments':
     'أكّد رقمك السري لتفعيل البصمة / بصمة الوجه للمدفوعات',
-  'Money received alerts work in the Qirsh app on your phone.':
-    'تعمل تنبيهات استلام الأموال في تطبيق قرش على هاتفك.',
+  'Money alerts work in the Qirsh app on your phone.':
+    'تعمل تنبيهات الأموال في تطبيق قرش على هاتفك.',
   'Notifications are off': 'الإشعارات متوقفة',
-  'Allow notifications for Qirsh in your phone settings to get alerts when you receive money.':
-    'اسمح بإشعارات قرش من إعدادات هاتفك لتصلك تنبيهات عند استلام الأموال.',
+  'Allow notifications for Qirsh in your phone settings to get alerts about money and requests.':
+    'اسمح بإشعارات قرش من إعدادات هاتفك لتصلك تنبيهات الأموال والطلبات.',
   'Delete account': 'حذف الحساب',
   'Enter your PIN to permanently delete your Qirsh account':
     'أدخل رقمك السري لحذف حسابك في قرش نهائيًا',
@@ -487,9 +487,9 @@ export const AR: Record<string, string> = {
   'Set spending limits and add your own categories': 'حدّد حدود الإنفاق وأضف فئاتك الخاصة',
   'Save, rename or remove people you pay': 'احفظ الأشخاص الذين تدفع لهم أو أعد تسميتهم أو أزلهم',
   'Wallet currency': 'عملة المحفظة',
-  'Money received alerts': 'تنبيهات استلام الأموال',
+  'Money alerts': 'تنبيهات الأموال',
   'Not available on web': 'غير متاح على الويب',
-  'Notify me while the app is open': 'نبّهني أثناء فتح التطبيق',
+  'When you receive money or a request': 'عند استلام أموال أو طلب',
   Security: 'الأمان',
   'Fingerprint / Face ID': 'البصمة / بصمة الوجه',
   'Used to confirm payments': 'تُستخدم لتأكيد المدفوعات',
@@ -599,6 +599,8 @@ export const AR: Record<string, string> = {
     'انتهت صلاحية التأكيد بالرقم السري. يرجى المحاولة مرة أخرى.',
 
   // Money requests
+  'Money request': 'طلب أموال',
+  'Ask for money': 'اطلب أموالًا',
   "You can't ask yourself for money.": 'لا يمكنك طلب أموال من نفسك.',
   'You already have a request waiting for this person.':
     'لديك بالفعل طلب قيد الانتظار لدى هذا الشخص.',

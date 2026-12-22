@@ -1,4 +1,18 @@
-import { moneyReceivedMessage } from './push';
+import { moneyReceivedMessage, moneyRequestedMessage } from './push';
+
+describe('moneyRequestedMessage', () => {
+  it('writes English and Arabic', () => {
+    const input = { amountCents: 125000, currency: 'EGP', from: 'Omar' };
+    expect(moneyRequestedMessage({ ...input, lang: 'en' })).toEqual({
+      title: 'Money request',
+      body: 'Omar is asking you for EGP 1,250.00',
+    });
+    expect(moneyRequestedMessage({ ...input, lang: 'ar' })).toEqual({
+      title: 'طلب أموال',
+      body: 'طلب منك Omar مبلغ EGP 1,250.00',
+    });
+  });
+});
 
 describe('moneyReceivedMessage', () => {
   it('writes English with the sender and amount', () => {

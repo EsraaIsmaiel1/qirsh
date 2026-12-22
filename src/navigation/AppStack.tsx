@@ -23,18 +23,22 @@ export default function AppLayout() {
   const { notificationsEnabled } = usePrefs();
   const lang = useLanguageStore((s) => s.lang);
 
-  // Push for a closed app follows the "Money received alerts" setting and the app language.
+  // Push for a closed app follows the "Money alerts" setting and the app language.
   useEffect(() => {
     if (!isSignedIn) return;
     void (notificationsEnabled ? registerPushToken() : unregisterPushToken());
   }, [isSignedIn, notificationsEnabled, lang]);
 
-  // Tapping a "money received" notification opens that transaction.
+  // Tapping a notification opens that transaction, or the money requests.
   const router = useRouter();
   useEffect(() => {
     if (!isSignedIn) return;
-    return onNotificationOpen((id) =>
-      router.push({ pathname: '/(app)/transaction-detail/[id]', params: { id } })
+    return onNotificationOpen(({ transactionId }) =>
+      router.push(
+        transactionId
+          ? { pathname: '/(app)/transaction-detail/[id]', params: { id: transactionId } }
+          : '/(app)/requests'
+      )
     );
   }, [isSignedIn, router]);
 

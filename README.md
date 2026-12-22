@@ -31,7 +31,7 @@
 - Forgot your PIN? Reset it by re-entering your account password.
 - Send again from a contact or a past transfer.
 - **Monthly statements**: save or send any month's wallet activity as a PDF or a spreadsheet (CSV).
-- Download or share a PDF receipt for any transaction, and get a push notification when money arrives, even with the app closed.
+- Download or share a PDF receipt for any transaction, and get a push notification when money arrives or someone asks you for it, even with the app closed.
 - **App lock**: ask for your fingerprint, face or phone passcode when Qirsh opens.
 - Optional two-factor sign-in with an authenticator app, change your email, and sign out other devices.
 

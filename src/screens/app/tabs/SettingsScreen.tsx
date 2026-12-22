@@ -124,14 +124,14 @@ export default function SettingsScreen() {
       return;
     }
     if (!notificationsSupported()) {
-      showAlert(t('Not available'), t('Money received alerts work in the Qirsh app on your phone.'));
+      showAlert(t('Not available'), t('Money alerts work in the Qirsh app on your phone.'));
       return;
     }
     if (!(await requestNotificationPermission())) {
       showAlert(
         t('Notifications are off'),
         t(
-          'Allow notifications for Qirsh in your phone settings to get alerts when you receive money.'
+          'Allow notifications for Qirsh in your phone settings to get alerts about money and requests.'
         )
       );
       return;
@@ -286,12 +286,12 @@ export default function SettingsScreen() {
           <SettingsToggleRow
             palette={palette}
             icon="bell"
-            title={t('Money received alerts')}
+            title={t('Money alerts')}
             subtitle={
               !notificationsSupported()
                 ? t('Not available on web')
                 : notificationsEnabled
-                  ? t('Notify me while the app is open')
+                  ? t('When you receive money or a request')
                   : t('Off')
             }
             value={notificationsEnabled && notificationsSupported()}
