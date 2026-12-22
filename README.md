@@ -7,8 +7,8 @@
 </p>
 
 <p align="center">
-  <img alt="Expo SDK 54" src="https://img.shields.io/badge/Expo-SDK%2054-0B5F57?logo=expo&logoColor=white" />
-  <img alt="React Native 0.81" src="https://img.shields.io/badge/React%20Native-0.81-0B5F57?logo=react&logoColor=white" />
+  <img alt="Expo SDK 58" src="https://img.shields.io/badge/Expo-SDK%2058-0B5F57?logo=expo&logoColor=white" />
+  <img alt="React Native 0.88" src="https://img.shields.io/badge/React%20Native-0.88-0B5F57?logo=react&logoColor=white" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-0B5F57?logo=typescript&logoColor=white" />
   <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-0B5F57?logo=supabase&logoColor=white" />
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-iOS%20%C2%B7%20Android%20%C2%B7%20Web-F0B341" />
@@ -106,7 +106,7 @@ flowchart LR
 
 | Area | Choice |
 |---|---|
-| App | React Native 0.81, React 19, Expo SDK 54, Expo Router 6 (typed routes) |
+| App | React Native 0.88, React 19.3, Expo SDK 58, Expo Router (typed routes) |
 | Data | Supabase (Postgres, Auth, Realtime), TanStack React Query, Zustand |
 | Security | Row-level security, Postgres functions, pgcrypto (bcrypt), expo-local-authentication, expo-secure-store |
 | UI | react-native-svg, Reanimated, expo-linear-gradient, react-native-qrcode-svg, Readex Pro |

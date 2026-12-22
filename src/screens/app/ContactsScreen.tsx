@@ -48,7 +48,7 @@ export default function ContactsScreen() {
           refreshControl={
             <RefreshControl
               refreshing={contacts.isRefetching}
-              onRefresh={() => contacts.refetch()}
+              onRefresh={() => void contacts.refetch()}
               tintColor={palette.primary}
             />
           }
