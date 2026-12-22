@@ -1,6 +1,6 @@
 /** Payment PIN calls. The PIN is hashed and checked on the server (see supabase/migrations). */
 import { supabase } from './supabase';
-import { WalletApiError, walletErrorMessage } from './wallet-api';
+import { toWalletError } from './wallet-api';
 import { t } from '@/src/i18n';
 
 export type SecurityStatus = { hasPin: boolean; lockedUntil: Date | null };
@@ -43,10 +43,7 @@ function parse(raw: RawPinResult): PinResult {
 }
 
 function fail(error: { message: string }): never {
-  if (error.message.includes('pin_too_weak')) {
-    throw new WalletApiError(t('That PIN is too easy to guess. Choose another one.'), 'pin_too_weak');
-  }
-  throw new WalletApiError(walletErrorMessage(new Error(error.message)));
+  throw toWalletError(new Error(error.message));
 }
 
 export async function getSecurityStatus(): Promise<SecurityStatus> {
@@ -66,6 +63,15 @@ export async function setPin(newPin: string, currentPin?: string): Promise<PinRe
   });
   if (error) fail(error);
   return parse(data as RawPinResult);
+}
+
+/**
+ * Forgot PIN. Call right after signing in again with the password: the server
+ * only accepts it within 5 minutes of a password sign-in. Also clears a PIN lock.
+ */
+export async function resetPin(newPin: string): Promise<void> {
+  const { error } = await supabase.rpc('reset_pin', { p_new_pin: newPin });
+  if (error) fail(error);
 }
 
 /** On success, `token` authorizes exactly one payment within 2 minutes. */

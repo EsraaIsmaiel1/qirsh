@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -49,14 +49,7 @@ export default function HomeScreen() {
     }
   };
 
-  const handleAddMoney = () => {
-    Alert.alert(
-      t('Coming soon'),
-      t(
-        'Adding money needs a payment provider (card or Fawry/InstaPay). It will be enabled once that is connected.'
-      )
-    );
-  };
+  const handleAddMoney = () => router.push('/(app)/add-money');
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>

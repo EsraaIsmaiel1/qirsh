@@ -19,6 +19,7 @@ export const AR: Record<string, string> = {
   'Go back': 'رجوع',
   Back: 'رجوع',
   Cancel: 'إلغاء',
+  OK: 'حسنًا',
   Continue: 'متابعة',
   Delete: 'حذف',
   Save: 'حفظ',
@@ -34,7 +35,6 @@ export const AR: Record<string, string> = {
   Next: 'التالي',
   'Get Started': 'ابدأ الآن',
   'Not now': 'ليس الآن',
-  'Coming soon': 'قريبًا',
   'Not available': 'غير متاح',
   Off: 'متوقف',
   Welcome: 'أهلًا بك',
@@ -54,8 +54,6 @@ export const AR: Record<string, string> = {
   'Good Morning': 'صباح الخير',
   'Good Afternoon': 'مساء الخير',
   'Good Evening': 'مساء الخير',
-  'Adding money needs a payment provider (card or Fawry/InstaPay). It will be enabled once that is connected.':
-    'إضافة الأموال تحتاج إلى مزوّد دفع (بطاقة أو فوري/إنستاباي). سيتم تفعيلها بمجرد ربطه.',
   'Notifications, new activity': 'الإشعارات، نشاط جديد',
   Notifications: 'الإشعارات',
   Send: 'إرسال',
@@ -113,6 +111,29 @@ export const AR: Record<string, string> = {
   'Set Payment PIN': 'إنشاء رقم سري للدفع',
   'Change PIN': 'تغيير الرقم السري',
   'PIN changed': 'تم تغيير الرقم السري',
+  'PIN reset': 'تمت إعادة تعيين الرقم السري',
+  'The smallest top-up is EGP 10.00.': 'أقل مبلغ للشحن هو EGP 10.00.',
+  'The largest top-up is EGP 20,000.00.': 'أكبر مبلغ للشحن هو EGP 20,000.00.',
+  'Adding money is not available yet.': 'إضافة الأموال غير متاحة بعد.',
+  "We couldn't reach the payment provider. Please try again.":
+    'تعذّر الاتصال بمزوّد الدفع. يرجى المحاولة مرة أخرى.',
+  'Payment sent to Paymob': 'تم تحويلك إلى Paymob',
+  'If the payment went through, {amount} will show in your balance in a moment.':
+    'إذا تمّت عملية الدفع، سيظهر مبلغ {amount} في رصيدك خلال لحظات.',
+  "Couldn't start the payment": 'تعذّر بدء عملية الدفع',
+  'Amount to add': 'المبلغ المراد إضافته',
+  'Pay by card or mobile wallet on Paymob’s secure page.':
+    'ادفع بالبطاقة أو المحفظة الإلكترونية عبر صفحة Paymob الآمنة.',
+  'Continue to payment': 'المتابعة إلى الدفع',
+  'Forgot PIN?': 'نسيت الرقم السري؟',
+  'Forgot your PIN?': 'نسيت رقمك السري؟',
+  'Enter your account password to set a new PIN.':
+    'أدخل كلمة مرور حسابك لتعيين رقم سري جديد.',
+  'Incorrect password.': 'كلمة المرور غير صحيحة.',
+  'Please enter your password again to reset your PIN.':
+    'يرجى إدخال كلمة المرور مرة أخرى لإعادة تعيين الرقم السري.',
+  'Hide password': 'إخفاء كلمة المرور',
+  'Show password': 'إظهار كلمة المرور',
   'PIN created': 'تم إنشاء الرقم السري',
   'Use your new PIN for your next payment.': 'استخدم رقمك السري الجديد في دفعتك القادمة.',
   'You will be asked for this PIN before every payment.':
@@ -199,6 +220,11 @@ export const AR: Record<string, string> = {
   over: 'تجاوز',
   '{amount} spent · no budget': 'أُنفق {amount} · بلا ميزانية',
   'No budget': 'بلا ميزانية',
+  '{amount} this month': '{amount} هذا الشهر',
+  '{name} budget': 'ميزانية {name}',
+  'Not enough balance (available {amount}). Turn off "Paid from wallet" to only track it.':
+    'الرصيد غير كافٍ (المتاح {amount}). أوقف خيار "الدفع من المحفظة" لتسجيله للمتابعة فقط.',
+  '{count} of {total} digits entered': 'تم إدخال {count} من {total} أرقام',
   'Monthly limit': 'الحد الشهري',
   'Monthly limit for {name}': 'الحد الشهري لـ{name}',
   'Update budget': 'تحديث الميزانية',

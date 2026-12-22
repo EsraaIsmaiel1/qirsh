@@ -42,6 +42,11 @@ const ERROR_MESSAGES: Record<string, () => string> = {
   authorization_required: () => t('Please confirm the payment with your PIN again.'),
   authorization_expired: () => t('Your PIN confirmation expired. Please try again.'),
   pin_too_weak: () => t('That PIN is too easy to guess. Choose another one.'),
+  reauth_required: () => t('Please enter your password again to reset your PIN.'),
+  topup_too_small: () => t('The smallest top-up is EGP 10.00.'),
+  topup_too_large: () => t('The largest top-up is EGP 20,000.00.'),
+  topups_not_configured: () => t('Adding money is not available yet.'),
+  payment_provider_error: () => t("We couldn't reach the payment provider. Please try again."),
   categories_unique_name_idx: () => t('You already have a category with that name.'),
   wallet_not_empty: () => t('Send or spend your remaining balance before deleting your account.'),
   'maximum allowed size': () => t('That photo is too large (2 MB max). Choose a smaller one.'),
@@ -57,7 +62,7 @@ export class WalletApiError extends Error {
   }
 }
 
-function toWalletError(error: PostgrestError | Error): WalletApiError {
+export function toWalletError(error: PostgrestError | Error): WalletApiError {
   const raw = error.message ?? '';
   const code = Object.keys(ERROR_MESSAGES).find((c) => raw === c || raw.includes(c));
   if (code) return new WalletApiError(ERROR_MESSAGES[code](), code);
@@ -516,4 +521,20 @@ export async function addExpense(input: {
       p_auth_token: input.authToken ?? null,
     })
   ) as string;
+}
+
+/**
+ * Add money: the create-topup edge function creates a Paymob payment and returns its
+ * checkout page. The wallet is only credited later, by Paymob's webhook.
+ */
+export async function startTopup(amountCents: number): Promise<{ checkoutUrl: string }> {
+  const { data, error } = await supabase.functions.invoke('create-topup', {
+    body: { amount_cents: amountCents },
+  });
+  if (error) {
+    // The function answers errors as { error: code }; FunctionsHttpError keeps the response.
+    const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
+    throw toWalletError(new Error(body?.error ?? error.message));
+  }
+  return { checkoutUrl: (data as { checkout_url: string }).checkout_url };
 }

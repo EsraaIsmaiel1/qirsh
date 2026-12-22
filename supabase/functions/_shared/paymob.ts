@@ -1,0 +1,69 @@
+/**
+ * Paymob helpers shared by the edge functions. No Deno-only imports, so Jest can test them.
+ * Docs: developers.paymob.com/paymob-docs/webhook-callbacks-and-hmac/hmac/hmac-transaction-callback
+ */
+
+/** Paymob's fixed field order for the transaction processed (POST) callback HMAC. */
+const HMAC_FIELDS = [
+  'amount_cents',
+  'created_at',
+  'currency',
+  'error_occured',
+  'has_parent_transaction',
+  'id',
+  'integration_id',
+  'is_3d_secure',
+  'is_auth',
+  'is_capture',
+  'is_refunded',
+  'is_standalone_payment',
+  'is_voided',
+  'order.id',
+  'owner',
+  'pending',
+  'source_data.pan',
+  'source_data.sub_type',
+  'source_data.type',
+  'success',
+] as const;
+
+type Json = Record<string, unknown>;
+
+function pick(obj: Json, path: string): unknown {
+  return path.split('.').reduce<unknown>((v, k) => (v as Json | null | undefined)?.[k], obj);
+}
+
+/** The string Paymob signs: the field values above, concatenated. Booleans read "true"/"false". */
+export function hmacString(obj: Json): string {
+  // shortcut: a missing/null field counts as "" (not in Paymob's docs), check a real wallet callback.
+  return HMAC_FIELDS.map((f) => {
+    const v = pick(obj, f);
+    return v == null ? '' : String(v);
+  }).join('');
+}
+
+function toHex(buf: ArrayBuffer): string {
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** HMAC-SHA512 of hmacString(obj) with the account's HMAC secret, compared in constant time. */
+export async function verifyHmac(obj: Json, received: string, secret: string): Promise<boolean> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-512' },
+    false,
+    ['sign']
+  );
+  const expected = toHex(
+    await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(hmacString(obj)))
+  );
+  const got = received.toLowerCase();
+  if (got.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ got.charCodeAt(i);
+  return diff === 0;
+}
+
+export const CHECKOUT_URL = 'https://eg.checkout.paymob.com/';
+export const INTENTION_URL = 'https://accept.paymob.com/v1/intention/';

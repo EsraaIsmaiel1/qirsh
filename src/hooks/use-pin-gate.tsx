@@ -71,13 +71,16 @@ export function usePinGate() {
         return true;
       }
       if (result.error === 'pin_locked') {
-        Alert.alert(t('PIN locked'), lockedMessage(result.lockedUntil));
+        Alert.alert(t('PIN locked'), lockedMessage(result.lockedUntil), [
+          { text: t('OK'), style: 'cancel' },
+          { text: t('Forgot PIN?'), onPress: () => router.push('/(app)/change-pin') },
+        ]);
         return false;
       }
       Alert.alert(t('Set up your PIN'), t('Please create a payment PIN first.'));
       return false;
     },
-    []
+    [router]
   );
 
   const tryBiometric = useCallback(async (): Promise<PinAuthorization | 'fallback' | null> => {

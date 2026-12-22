@@ -262,7 +262,7 @@ function BudgetRow({
         onPress={onToggle}
         style={styles.rowHead}
         accessibilityRole="button"
-        accessibilityLabel={`${category.name} budget`}
+        accessibilityLabel={t('{name} budget', { name: category.name })}
         accessibilityState={{ expanded: editing }}
       >
         <View style={[styles.icon, { backgroundColor: `${category.color}26` }]}>

@@ -171,7 +171,7 @@ export default function AddExpenseScreen() {
                 <Text style={[styles.catBudget, { color: palette.mutedForeground }]}>
                   {c.budgetCents != null
                     ? `${formatCents(c.spentCents)} / ${formatCents(c.budgetCents)}`
-                    : `${formatCents(c.spentCents)} this month`}
+                    : t('{amount} this month', { amount: formatCents(c.spentCents) })}
                 </Text>
               </Pressable>
             ))}
@@ -261,8 +261,10 @@ export default function AddExpenseScreen() {
           </View>
           {overBalance && balanceCents != null ? (
             <Text style={{ color: palette.error, fontSize: 13, marginTop: 4 }}>
-              Not enough balance (available {currency} {formatCents(balanceCents)}). Turn off
-              &quot;Paid from wallet&quot; to only track it.
+              {t(
+                'Not enough balance (available {amount}). Turn off "Paid from wallet" to only track it.',
+                { amount: `${currency} ${formatCents(balanceCents)}` }
+              )}
             </Text>
           ) : null}
         </View>

@@ -69,7 +69,7 @@ export function PinPad({ title, subtitle, error, busy, onComplete, onBiometric }
         <Text style={[styles.subtitle, { color: palette.mutedForeground }]}>{subtitle}</Text>
       ) : null}
 
-      <View style={styles.dots} accessibilityLabel={`${digits.length} of ${PIN_LENGTH} digits entered`}>
+      <View style={styles.dots} accessibilityLabel={t('{count} of {total} digits entered', { count: digits.length, total: PIN_LENGTH })}>
         {Array.from({ length: PIN_LENGTH }).map((_, i) => (
           <View
             key={i}
