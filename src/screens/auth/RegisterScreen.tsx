@@ -188,6 +188,24 @@ export default function RegisterScreen() {
                 {t('I agree to the Terms of Service and Privacy Policy')}
               </Text>
             </Pressable>
+            <View style={styles.termsLinks}>
+              <Pressable
+                onPress={() => router.push('/legal')}
+                accessibilityRole="link"
+              >
+                <Text style={[styles.termsLink, { color: palette.primary }]}>
+                  {t('Terms of Service')}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => router.push({ pathname: '/legal', params: { doc: 'privacy' } })}
+                accessibilityRole="link"
+              >
+                <Text style={[styles.termsLink, { color: palette.primary }]}>
+                  {t('Privacy Policy')}
+                </Text>
+              </Pressable>
+            </View>
 
             {error ? (
               <Text style={[styles.error, { color: palette.error }]} accessibilityRole="alert">
@@ -264,6 +282,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  termsLinks: { flexDirection: 'row', gap: 20, marginTop: -12, marginBottom: 8, marginStart: 32 },
+  termsLink: { fontSize: 13, fontWeight: '700', lineHeight: 44 },
   termsText: { flex: 1, fontSize: 12, lineHeight: 18 },
   signupRow: {
     flexDirection: 'row',

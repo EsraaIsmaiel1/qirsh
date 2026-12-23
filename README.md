@@ -23,7 +23,7 @@
 **Wallet**
 - Live balance with hide/show, wallet ID (`@sara_6945`) and a QR code to receive money, with an optional amount to request.
 - **Scan to pay**: scan someone's QR code and Send opens with them (and the amount) filled in.
-- **Ask for money**: send someone a request; they pay it with their PIN or decline it.
+- **Ask for money**: send someone a request; they pay it with their PIN, decline it, or block you from asking again.
 - Send money by wallet ID or email, or to recent contacts. You see the balance after the transfer before confirming.
 - Every payment needs a **6-digit PIN**, or **fingerprint / Face ID** as a shortcut.
 - The balance and transactions update **live** when someone sends you money.
@@ -46,6 +46,7 @@
 
 **Experience**
 - Full **Arabic** interface with right-to-left layout, switchable in the app.
+- Help with common questions, and draft Terms of Service and Privacy Policy pages (have a lawyer review them before launch).
 - Light and dark themes, one bilingual typeface (Readex Pro) for English and Arabic, and loading, empty and error states with retry and pull-to-refresh on every screen.
 
 ## Send money in a few taps
@@ -151,6 +152,7 @@ Create `.env` in the project root with your project's URL and publishable key (S
 EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
 EXPO_PUBLIC_SUPABASE_KEY=<publishable-or-anon-key>
 EXPO_PUBLIC_SENTRY_DSN=<optional: Sentry DSN for crash reports>
+EXPO_PUBLIC_SUPPORT_EMAIL=<optional: support address shown on the Help screen>
 ```
 
 Apply the database migrations (they create the tables, security rules, functions and default categories):

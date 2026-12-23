@@ -1,6 +1,8 @@
 import { supabase } from '../supabase';
 import {
   addExpense,
+  blockUser,
+  listBlockedUsers,
   listMoneyRequests,
   listTransactions,
   monthOf,
@@ -8,6 +10,7 @@ import {
   normalizeNickname,
   topupState,
   type Topup,
+  unblockUser,
   uploadAvatar,
   validateCategoryName,
   WalletApiError,
@@ -81,6 +84,33 @@ describe('listMoneyRequests', () => {
       status: 'pending',
     });
     expect(request.note).toBeUndefined();
+  });
+});
+
+describe('blocking money requests', () => {
+  const rpc = supabase.rpc as jest.Mock;
+
+  it('sends the person to block and unblock', async () => {
+    rpc.mockReset().mockResolvedValue({ data: null, error: null });
+    await blockUser('u');
+    await unblockUser('u');
+    expect(rpc.mock.calls).toEqual([
+      ['block_user', { p_user_id: 'u' }],
+      ['unblock_user', { p_user_id: 'u' }],
+    ]);
+  });
+
+  it('maps the blocked list', async () => {
+    const row = { id: 'u', full_name: '', wallet_tag: 'sara_1' };
+    rpc.mockReset().mockResolvedValue({ data: [row], error: null });
+    const [person] = await listBlockedUsers();
+    expect(person).toMatchObject({ id: 'u', name: '@sara_1', walletTag: 'sara_1' });
+  });
+
+  it('explains a refused request', () => {
+    expect(walletErrorMessage(new Error('request_not_allowed'))).toBe(
+      "You can't ask this person for money."
+    );
   });
 });
 

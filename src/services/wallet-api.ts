@@ -39,6 +39,7 @@ const ERROR_MESSAGES: Record<string, () => string> = {
   cannot_send_to_self: () => t("You can't send money to yourself."),
   cannot_request_from_self: () => t("You can't ask yourself for money."),
   request_already_pending: () => t('You already have a request waiting for this person.'),
+  request_not_allowed: () => t("You can't ask this person for money."),
   request_closed: () => t('This request is no longer open.'),
   too_many_requests: () => t('You have sent too many requests today. Try again tomorrow.'),
   recipient_not_found: () => t("We couldn't find that recipient."),
@@ -181,6 +182,15 @@ function mapTransaction(r: TransactionRow): Transaction {
     affectsBalance: r.affects_balance,
     balanceAfterCents: r.balance_after_cents == null ? undefined : Number(r.balance_after_cents),
     topupRefund,
+  };
+}
+
+function mapPerson(r: { id: string; full_name: string; wallet_tag: string }): Contact {
+  return {
+    id: r.id,
+    name: r.full_name || `@${r.wallet_tag}`,
+    walletTag: r.wallet_tag,
+    avatar: initials(r.full_name || r.wallet_tag),
   };
 }
 
@@ -348,14 +358,7 @@ export async function findRecipient(query: string): Promise<Contact | null> {
     full_name: string;
     wallet_tag: string;
   }[];
-  const r = rows[0];
-  if (!r) return null;
-  return {
-    id: r.id,
-    name: r.full_name || `@${r.wallet_tag}`,
-    walletTag: r.wallet_tag,
-    avatar: initials(r.full_name || r.wallet_tag),
-  };
+  return rows[0] ? mapPerson(rows[0]) : null;
 }
 
 /** First day of a date's month (today by default) in the phone's time zone, YYYY-MM-DD. */
@@ -598,12 +601,7 @@ export async function listMoneyRequests(): Promise<MoneyRequest[]> {
   return rows.map((r) => ({
     id: r.id,
     incoming: r.incoming,
-    other: {
-      id: r.other_id,
-      name: r.full_name || `@${r.wallet_tag}`,
-      walletTag: r.wallet_tag,
-      avatar: initials(r.full_name || r.wallet_tag),
-    },
+    other: mapPerson({ ...r, id: r.other_id }),
     amountCents: Number(r.amount_cents),
     currency: r.currency,
     note: r.note ?? undefined,
@@ -629,6 +627,25 @@ export async function payMoneyRequest(input: {
 /** Declines a request made to me, or cancels one I made. */
 export async function closeMoneyRequest(requestId: string): Promise<void> {
   check(await supabase.rpc('close_money_request', { p_request_id: requestId }));
+}
+
+/** People I stopped from asking me for money. */
+export async function listBlockedUsers(): Promise<Contact[]> {
+  const rows = check(await supabase.rpc('list_blocked_users')) as {
+    id: string;
+    full_name: string;
+    wallet_tag: string;
+  }[];
+  return rows.map(mapPerson);
+}
+
+/** Stops their money requests and declines one that is waiting. Transfers still work. */
+export async function blockUser(userId: string): Promise<void> {
+  check(await supabase.rpc('block_user', { p_user_id: userId }));
+}
+
+export async function unblockUser(userId: string): Promise<void> {
+  check(await supabase.rpc('unblock_user', { p_user_id: userId }));
 }
 
 export async function addExpense(input: {

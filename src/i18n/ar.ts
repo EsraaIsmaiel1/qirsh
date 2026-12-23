@@ -632,4 +632,84 @@ export const AR: Record<string, string> = {
   'Decline this request?': 'هل تريد رفض هذا الطلب؟',
   'Payment failed': 'فشل الدفع',
   "Couldn't update the request": 'تعذّر تحديث الطلب',
+
+  // Help, terms, privacy and blocking
+  'Terms of Service': 'شروط الخدمة',
+  'Privacy Policy': 'سياسة الخصوصية',
+  'Draft: this text has not been reviewed by a lawyer yet.': 'مسودة: لم يراجع محامٍ هذا النص بعد.',
+  'Your account': 'حسابك',
+  'Use your real name and an email address you control. Keep your password and payment PIN to yourself: anyone who has them can use your wallet.':
+    'استخدم اسمك الحقيقي وبريدًا إلكترونيًا يخصك. لا تشارك كلمة المرور أو الرقم السري للدفع مع أحد: فمن يعرفهما يمكنه استخدام محفظتك.',
+  'Sending money': 'إرسال الأموال',
+  'Transfers arrive right away and Qirsh cannot undo them. Check the name and wallet ID before you confirm. Sending limits apply.':
+    'تصل التحويلات فورًا ولا يمكن لقرش إلغاؤها. تحقق من الاسم ومعرّف المحفظة قبل التأكيد. تُطبّق حدود على الإرسال.',
+  'Adding money': 'إضافة الأموال',
+  'Card and mobile wallet payments are handled by Paymob. If a top-up is refunded, the amount is taken back out of your wallet.':
+    'تتولى Paymob مدفوعات البطاقات والمحافظ الإلكترونية. إذا استُردّ مبلغ أضفته، يُخصم من محفظتك.',
+  'Asking for money': 'طلب الأموال',
+  'Only ask people you know, for money they expect to pay. They can decline or block your requests.':
+    'اطلب فقط من أشخاص تعرفهم ومبالغ يتوقعون دفعها. يمكنهم رفض طلباتك أو حظرها.',
+  'Fair use': 'الاستخدام المقبول',
+  'Do not use Qirsh for fraud, for anything illegal, or to pretend to be someone else.':
+    'لا تستخدم قرش في الاحتيال أو في أي أمر غير قانوني أو لانتحال شخصية غيرك.',
+  'Closing your account': 'إغلاق حسابك',
+  'You can delete your account in Settings once your balance is zero. This cannot be undone.':
+    'يمكنك حذف حسابك من الإعدادات عندما يصبح رصيدك صفرًا. لا يمكن التراجع عن ذلك.',
+  'What Qirsh stores': 'ما الذي يحفظه قرش',
+  'Your name, email, wallet ID and optional photo; your balance, transactions, top-ups and notes; your budgets, categories, contacts, money requests and the people you block. If alerts are on, your phone’s notification address.':
+    'اسمك وبريدك الإلكتروني ومعرّف محفظتك وصورتك إن أضفتها، ورصيدك ومعاملاتك وعمليات الشحن وملاحظاتك، وميزانياتك وفئاتك وجهات اتصالك وطلبات المال ومن حظرتهم. وإذا فعّلت التنبيهات، عنوان الإشعارات الخاص بهاتفك.',
+  'How your PIN is kept': 'كيف يُحفظ رقمك السري',
+  'The server keeps only a scrambled form of your payment PIN. If you turn on fingerprint or Face ID payments, the PIN is also saved in your phone’s secure storage. Your fingerprint or face never leaves your phone.':
+    'لا يحتفظ الخادم إلا بصيغة مشفّرة من الرقم السري للدفع. وإذا فعّلت الدفع ببصمة الإصبع أو الوجه، يُحفظ الرقم السري أيضًا في التخزين الآمن بهاتفك. بصمتك أو وجهك لا يغادران هاتفك أبدًا.',
+  'What other people see': 'ما الذي يراه الآخرون',
+  'Someone who enters your exact wallet ID or email sees your name and wallet ID. People you send money to or ask for money see your name, the amount and your note.':
+    'من يُدخل معرّف محفظتك أو بريدك الإلكتروني بالضبط يرى اسمك ومعرّف محفظتك. ومن ترسل إليه أموالًا أو تطلبها منه يرى اسمك والمبلغ وملاحظتك.',
+  'Services Qirsh uses': 'الخدمات التي يستخدمها قرش',
+  'Supabase stores your data. Paymob gets your name and email when you add money. If alerts are on, Expo, Apple and Google deliver them. When crash reporting is set up, Sentry receives error and performance reports with your user ID but not your name or email. The web app downloads its QR code reader from jsDelivr.':
+    'تُحفظ بياناتك لدى Supabase. تحصل Paymob على اسمك وبريدك الإلكتروني عند إضافة المال. وإذا فعّلت التنبيهات، تتولى Expo وApple وGoogle توصيلها. وعند إعداد تقارير الأعطال، تتلقى Sentry تقارير الأخطاء والأداء ومعها معرّف المستخدم دون اسمك أو بريدك. وتُنزّل نسخة الويب قارئ رمز QR من jsDelivr.',
+  'Camera and photos': 'الكاميرا والصور',
+  'The camera is used to scan QR codes and nothing is recorded. Only a photo you choose as your profile picture is uploaded. Anyone who has the link to that picture can open it.':
+    'تُستخدم الكاميرا لمسح رموز QR ولا يُسجَّل أي شيء. ولا تُرفع إلا الصورة التي تختارها لملفك الشخصي، ويمكن لأي شخص لديه رابطها أن يفتحها.',
+  'Deleting your data': 'حذف بياناتك',
+  'Deleting your account in Settings removes your data from Qirsh. People you paid, or who paid you, keep their own records of those payments, including your name.':
+    'حذف حسابك من الإعدادات يزيل بياناتك من قرش. ومن دفعت لهم أو دفعوا لك يحتفظون بسجلاتهم الخاصة لتلك المدفوعات، وفيها اسمك.',
+  Help: 'المساعدة',
+  'Need help?': 'تحتاج إلى مساعدة؟',
+  'Help and legal': 'المساعدة والشؤون القانونية',
+  'Common questions and contact': 'أسئلة شائعة وطرق التواصل',
+  'The rules for using Qirsh': 'قواعد استخدام قرش',
+  'What Qirsh stores and who sees it': 'ما يحفظه قرش ومن يراه',
+  'I sent money to the wrong person': 'أرسلت أموالًا إلى الشخص الخطأ',
+  'Transfers cannot be undone. Ask the person to send it back: open Receive, then Ask someone for money.':
+    'لا يمكن إلغاء التحويلات. اطلب من الشخص إعادتها: افتح «استلام» ثم «اطلب أموالًا من شخص».',
+  'I forgot my payment PIN': 'نسيت الرقم السري للدفع',
+  'Open Settings, then Change PIN, then Forgot PIN. You will confirm with your account password.':
+    'افتح الإعدادات ثم تغيير الرقم السري ثم نسيت الرقم السري. ستؤكد بكلمة مرور حسابك.',
+  'My PIN is locked': 'رقمي السري مقفل',
+  'After 5 wrong tries it locks for 15 minutes. Wait, then try again or reset it in Settings.':
+    'يُقفل لمدة 15 دقيقة بعد 5 محاولات خاطئة. انتظر ثم حاول مجددًا أو أعد تعيينه من الإعدادات.',
+  'Money I added is not in my balance': 'الأموال التي أضفتها لا تظهر في رصيدي',
+  'Open Add Money and look at Recent top-ups. If it still says Waiting for payment, give it a few minutes before paying again.':
+    'افتح «إضافة أموال» وراجع «عمليات الشحن الأخيرة». إذا كانت لا تزال «بانتظار الدفع»، فانتظر بضع دقائق قبل الدفع مرة أخرى.',
+  'Someone keeps asking me for money': 'شخص ما يكرر طلب الأموال مني',
+  'Open Money Requests and tap Block under their request. You can unblock them there too.':
+    'افتح «طلبات الأموال» واضغط «حظر» أسفل طلبه. ويمكنك إلغاء الحظر من هناك أيضًا.',
+  'I lost my phone': 'فقدت هاتفي',
+  'Sign in on another device, open Settings and choose Sign out other devices. Change your PIN there, and your password with Forgot Password on the sign-in screen.':
+    'سجّل الدخول من جهاز آخر وافتح الإعدادات واختر تسجيل الخروج من الأجهزة الأخرى. غيّر الرقم السري من هناك، وكلمة المرور من «نسيت كلمة المرور؟» في شاشة تسجيل الدخول.',
+  'Help with Qirsh': 'مساعدة في قرش',
+  'No email app found': 'لا يوجد تطبيق بريد إلكتروني',
+  'Write to {email} instead.': 'راسلنا على {email} بدلًا من ذلك.',
+  'Email support': 'راسل الدعم',
+  'We will never ask for your PIN or password.': 'لن نطلب منك أبدًا رقمك السري أو كلمة المرور.',
+  "You can't ask this person for money.": 'لا يمكنك طلب أموال من هذا الشخص.',
+  Block: 'حظر',
+  'Block {name}': 'حظر {name}',
+  'Block {name}?': 'هل تريد حظر {name}؟',
+  "They won't be able to ask you for money. You can still send each other money.":
+    'لن يتمكن من طلب أموال منك. ولا يزال بإمكانكما إرسال الأموال لبعضكما.',
+  Blocked: 'المحظورون',
+  Unblock: 'إلغاء الحظر',
+  'Unblock {name}': 'إلغاء حظر {name}',
+  "Couldn't update the block": 'تعذّر تحديث الحظر',
 };

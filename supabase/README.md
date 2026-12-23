@@ -8,6 +8,7 @@
 | `wallets` | Balance in **cents** (`bigint`, can never go negative) |
 | `transactions` | Append-only ledger (only cash expenses, which move no money, can be deleted). A transfer writes two rows (`out` for the sender, `in` for the recipient) linked by `transfer_group` |
 | `money_requests` | One person asking another for money. Both can read it; only the functions below change it |
+| `blocked_users` | Who blocked whom from asking for money. Server-only: reached through the functions below |
 | `categories` | Built-in categories (seeded) + user-defined ones |
 | `budgets` | Monthly limit per category per user |
 | `contacts` | Saved recipients (filled automatically after a transfer) |
@@ -27,6 +28,8 @@
 | `list_money_requests()` | Requests I sent and received (last 100, open ones first) |
 | `pay_money_request(request_id, auth_token)` | Payer only: runs `send_money` and marks the request paid in one transaction |
 | `close_money_request(request_id)` | The payer declines, the requester cancels |
+| `block_user(user_id)` / `unblock_user(user_id)` | Stops (or allows again) someone's money requests to me; blocking also declines the one waiting. Transfers still work |
+| `list_blocked_users()` | People I blocked |
 | `add_expense(amount_cents, category_id, note?, deduct_from_wallet = true, idempotency_key?)` | Logs an expense, optionally paid from the wallet |
 | `add_cash_expense(amount_cents, category_id, spent_at, note?, idempotency_key?)` | Logs cash spent on an earlier day (up to a year back). Never touches the balance |
 | `delete_cash_expense(transaction_id)` | Removes one of your own cash expenses. Refuses every row that moved money |

@@ -10,15 +10,18 @@ import { Header } from '@/src/components/wallet/Header';
 import { EmptyState, ErrorState, LoadingState } from '@/src/components/wallet/States';
 import { usePinGate } from '@/src/hooks/use-pin-gate';
 import {
+  useBlockedUsers,
+  useBlockUser,
   useCloseMoneyRequest,
   useMoneyRequests,
   usePayMoneyRequest,
+  useUnblockUser,
   useWallet,
 } from '@/src/hooks/use-wallet-data';
 import { t, timeAgo, useT } from '@/src/i18n';
 import { walletErrorMessage } from '@/src/services/wallet-api';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
-import type { MoneyRequest } from '@/src/types/wallet';
+import type { Contact, MoneyRequest } from '@/src/types/wallet';
 import { formatMoney } from '@/src/utils/money';
 
 function statusText(status: MoneyRequest['status']): string {
@@ -42,9 +45,18 @@ export default function MoneyRequestsScreen() {
   const wallet = useWallet();
   const payRequest = usePayMoneyRequest();
   const closeRequest = useCloseMoneyRequest();
+  const blockedQuery = useBlockedUsers();
+  const blocked = blockedQuery.data ?? [];
+  const blockUser = useBlockUser();
+  const unblockUser = useUnblockUser();
   const { authorize, pinModal } = usePinGate();
   const [authorizing, setAuthorizing] = useState(false);
-  const busy = authorizing || payRequest.isPending || closeRequest.isPending;
+  const busy =
+    authorizing ||
+    payRequest.isPending ||
+    closeRequest.isPending ||
+    blockUser.isPending ||
+    unblockUser.isPending;
   const list = query.data ?? [];
 
   const pay = async (r: MoneyRequest) => {
@@ -82,8 +94,32 @@ export default function MoneyRequestsScreen() {
       { text: t('Decline'), style: 'destructive', onPress: () => void close(r) },
     ]);
 
+  const changeBlock = async (change: typeof blockUser, person: Contact) => {
+    try {
+      await change.mutateAsync(person.id);
+    } catch (e) {
+      showAlert(t("Couldn't update the block"), walletErrorMessage(e));
+    }
+  };
+
+  const block = (person: Contact) =>
+    showAlert(
+      t('Block {name}?', { name: person.name }),
+      t("They won't be able to ask you for money. You can still send each other money."),
+      [
+        { text: t('Cancel'), style: 'cancel' },
+        {
+          text: t('Block'),
+          style: 'destructive',
+          onPress: () => void changeBlock(blockUser, person),
+        },
+      ]
+    );
+
   const renderRequest = (r: MoneyRequest) => {
     const pending = r.status === 'pending';
+    // Any incoming request, so cancelling one doesn't take the Block button away.
+    const canBlock = r.incoming && !blocked.some((person) => person.id === r.other.id);
     const values = { name: r.other.name, amount: formatMoney(r.amountCents, r.currency) };
     return (
       <View
@@ -125,6 +161,18 @@ export default function MoneyRequestsScreen() {
             </Pressable>
           </View>
         ) : null}
+        {canBlock ? (
+          <Pressable
+            onPress={() => block(r.other)}
+            disabled={busy}
+            style={styles.link}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.btnText, { color: palette.error }]}>
+              {t('Block {name}', { name: r.other.name })}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
     );
   };
@@ -138,7 +186,10 @@ export default function MoneyRequestsScreen() {
         refreshControl={
           <RefreshControl
             refreshing={query.isRefetching}
-            onRefresh={() => void query.refetch()}
+            onRefresh={() => {
+              void query.refetch();
+              void blockedQuery.refetch();
+            }}
             tintColor={palette.primary}
           />
         }
@@ -160,6 +211,43 @@ export default function MoneyRequestsScreen() {
         ) : (
           list.map(renderRequest)
         )}
+        {blockedQuery.isError ? (
+          <ErrorState
+            message={walletErrorMessage(blockedQuery.error)}
+            onRetry={() => blockedQuery.refetch()}
+          />
+        ) : null}
+        {blocked.length > 0 ? (
+          <Text style={[styles.title, { color: palette.foreground }]} accessibilityRole="header">
+            {t('Blocked')}
+          </Text>
+        ) : null}
+        {blocked.map((person) => (
+          <View
+            key={person.id}
+            style={[
+              styles.card,
+              styles.person,
+              { backgroundColor: palette.card, borderColor: palette.border },
+            ]}
+          >
+            <View style={styles.personText}>
+              <Text style={[styles.title, { color: palette.foreground }]}>{person.name}</Text>
+              <Text style={[styles.meta, { color: palette.mutedForeground }]}>
+                @{person.walletTag}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => void changeBlock(unblockUser, person)}
+              disabled={busy}
+              style={styles.link}
+              accessibilityRole="button"
+              accessibilityLabel={t('Unblock {name}', { name: person.name })}
+            >
+              <Text style={[styles.btnText, { color: palette.primary }]}>{t('Unblock')}</Text>
+            </Pressable>
+          </View>
+        ))}
       </ScrollView>
       {pinModal}
     </SafeAreaView>
@@ -182,4 +270,7 @@ const styles = StyleSheet.create({
   },
   btnText: { fontWeight: '700' },
   dim: { opacity: 0.5 },
+  link: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  person: { flexDirection: 'row', alignItems: 'center' },
+  personText: { flex: 1 },
 });

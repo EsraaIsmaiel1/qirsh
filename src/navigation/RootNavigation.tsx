@@ -63,6 +63,8 @@ function RootNavigation() {
           <Stack.Screen name="index" />
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(app)" />
+          <Stack.Screen name="legal" />
+          <Stack.Screen name="help" />
         </Stack>
       )}
       <AlertHost />

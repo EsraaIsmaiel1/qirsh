@@ -363,6 +363,33 @@ export default function SettingsScreen() {
         </View>
         {pinModal}
 
+        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <Text style={[styles.sectionTitle, { color: palette.foreground }]}>
+            {t('Help and legal')}
+          </Text>
+          <SettingsRow
+            palette={palette}
+            icon="help-circle"
+            title={t('Help')}
+            subtitle={t('Common questions and contact')}
+            onPress={() => router.push('/help')}
+          />
+          <SettingsRow
+            palette={palette}
+            icon="statement"
+            title={t('Terms of Service')}
+            subtitle={t('The rules for using Qirsh')}
+            onPress={() => router.push('/legal')}
+          />
+          <SettingsRow
+            palette={palette}
+            icon="shield"
+            title={t('Privacy Policy')}
+            subtitle={t('What Qirsh stores and who sees it')}
+            onPress={() => router.push({ pathname: '/legal', params: { doc: 'privacy' } })}
+          />
+        </View>
+
         <Pressable
           onPress={handleLogout}
           style={[styles.logout, { backgroundColor: `${palette.error}1a` }]}

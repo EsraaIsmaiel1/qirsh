@@ -151,6 +151,15 @@ export default function LoginScreen() {
                 </Text>
               </Pressable>
             </View>
+            <Pressable
+              onPress={() => router.push('/help')}
+              style={styles.help}
+              accessibilityRole="link"
+            >
+              <Text style={{ color: palette.mutedForeground, fontSize: 14 }}>
+                {t('Need help?')}
+              </Text>
+            </Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -195,6 +204,7 @@ const styles = StyleSheet.create({
   },
   input: { fontSize: 16, flex: 1, padding: 0 },
   forgot: { alignSelf: 'flex-end', marginBottom: 20, marginTop: 4 },
+  help: { alignSelf: 'center', paddingVertical: 12 },
   signupRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

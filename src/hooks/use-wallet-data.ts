@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 
 import {
   addExpense,
+  blockUser,
   closeMoneyRequest,
   countTransactions,
   deleteCashExpense,
@@ -11,6 +12,7 @@ import {
   getProfile,
   getTransaction,
   getWallet,
+  listBlockedUsers,
   listContacts,
   listExpenseCategories,
   listMoneyRequests,
@@ -24,6 +26,7 @@ import {
   requestMoney,
   sendMoney,
   setBudget,
+  unblockUser,
   updateProfileName,
   uploadAvatar,
   type TransactionFilter,
@@ -58,6 +61,7 @@ export const walletKeys = {
   security: (uid: string) => ['wallet', uid, 'security'] as const,
   topups: (uid: string) => ['wallet', uid, 'topups'] as const,
   requests: (uid: string) => ['wallet', uid, 'requests'] as const,
+  blocked: (uid: string) => ['wallet', uid, 'blocked'] as const,
 };
 
 function useUserId(): string {
@@ -219,6 +223,21 @@ export function usePayMoneyRequest() {
 export function useCloseMoneyRequest() {
   const refresh = useRefreshWallet();
   return useMutation({ mutationFn: closeMoneyRequest, onSettled: refresh });
+}
+
+export function useBlockedUsers() {
+  const uid = useUserId();
+  return useQuery({ queryKey: walletKeys.blocked(uid), queryFn: listBlockedUsers, enabled: !!uid });
+}
+
+export function useBlockUser() {
+  const refresh = useRefreshWallet();
+  return useMutation({ mutationFn: blockUser, onSettled: refresh });
+}
+
+export function useUnblockUser() {
+  const refresh = useRefreshWallet();
+  return useMutation({ mutationFn: unblockUser, onSettled: refresh });
 }
 
 export function useAddExpense() {
