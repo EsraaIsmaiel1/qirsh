@@ -1,13 +1,13 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
+import { showAlert } from '@/src/components/AppAlert';
 import { Text, TextInput } from '@/src/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -18,6 +18,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/src/components/wallet/St
 import {
   useContacts,
   useFindRecipient,
+  useRequestMoney,
   useSendMoney,
   useWallet,
 } from '@/src/hooks/use-wallet-data';
@@ -36,7 +37,37 @@ import { gradientStyle } from '@/src/utils/wallet-theme';
 
 type Step = 'amount' | 'contact' | 'confirm';
 
+const first = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value) ?? '';
+
+/**
+ * Opened empty, or from a pay link (QR code) with ?to=wallet_tag and maybe &amount=.
+ * With ?request=1 the same steps ask the person for the money instead of sending it.
+ */
 export default function SendMoneyScreen() {
+  const params = useLocalSearchParams<{ to?: string; amount?: string; request?: string }>();
+  const to = first(params.to);
+  const amount = first(params.amount);
+  const requesting = first(params.request) === '1';
+  // The key starts over if another link opens while this screen is already showing.
+  return (
+    <SendMoney
+      key={`${to} ${amount} ${requesting}`}
+      to={to}
+      linkAmount={amount}
+      requesting={requesting}
+    />
+  );
+}
+
+function SendMoney({
+  to,
+  linkAmount,
+  requesting,
+}: {
+  to: string;
+  linkAmount: string;
+  requesting: boolean;
+}) {
   const router = useRouter();
   const { palette } = useWalletTheme();
   const t = useT();
@@ -44,11 +75,12 @@ export default function SendMoneyScreen() {
   const wallet = useWallet();
   const findRecipient = useFindRecipient();
   const sendMoney = useSendMoney();
+  const requestMoney = useRequestMoney();
   const { authorize, pinModal } = usePinGate();
   const [authorizing, setAuthorizing] = useState(false);
 
   const [step, setStep] = useState<Step>('amount');
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(() => sanitizeAmountInput(linkAmount));
   const [selected, setSelected] = useState<Contact | null>(null);
   const [search, setSearch] = useState('');
   const [searchResult, setSearchResult] = useState<Contact | null | undefined>(undefined);
@@ -60,18 +92,30 @@ export default function SendMoneyScreen() {
   const amountCents = parseAmountToCents(amount);
   const balanceCents = wallet.data?.balanceCents;
   const currency = wallet.data?.currency ?? 'EGP';
-  const overBalance = amountCents != null && balanceCents != null && amountCents > balanceCents;
-  const loading = sendMoney.isPending || authorizing;
+  const overBalance =
+    !requesting && amountCents != null && balanceCents != null && amountCents > balanceCents;
+  const loading = sendMoney.isPending || requestMoney.isPending || authorizing;
 
   const handleBack = () => {
     if (loading) return;
     if (step === 'contact') setStep('amount');
-    else if (step === 'confirm') setStep('contact');
+    else if (step === 'confirm') setStep(to ? 'amount' : 'contact');
     else router.back();
   };
 
-  const handleAmountNext = () => {
-    if (amountCents != null && !overBalance) setStep('contact');
+  const handleAmountNext = async () => {
+    if (amountCents == null || overBalance) return;
+    if (!to) {
+      setStep('contact');
+      return;
+    }
+    try {
+      const found = await findRecipient.mutateAsync(to);
+      if (found) chooseRecipient(found);
+      else showAlert(t('Search failed'), t("We couldn't find that recipient."));
+    } catch (e) {
+      showAlert(t('Search failed'), walletErrorMessage(e));
+    }
   };
 
   const chooseRecipient = (c: Contact) => {
@@ -86,12 +130,21 @@ export default function SendMoneyScreen() {
     try {
       setSearchResult(await findRecipient.mutateAsync(q));
     } catch (e) {
-      Alert.alert(t('Search failed'), walletErrorMessage(e));
+      showAlert(t('Search failed'), walletErrorMessage(e));
     }
   };
 
   const handleConfirm = async () => {
     if (!selected || amountCents == null || loading) return;
+    if (requesting) {
+      try {
+        await requestMoney.mutateAsync({ payerId: selected.id, amountCents, note });
+        router.dismissTo('/(app)/requests');
+      } catch (e) {
+        showAlert(t('Request failed'), walletErrorMessage(e));
+      }
+      return;
+    }
     setAuthorizing(true);
     const auth = await authorize({
       title: t('Confirm with PIN'),
@@ -110,7 +163,7 @@ export default function SendMoneyScreen() {
         idempotencyKey: idempotencyKey.current,
         authToken: auth.token,
       });
-      Alert.alert(
+      showAlert(
         t('Money sent'),
         t('{amount} sent to {name}.', {
           amount: `${currency} ${formatCents(amountCents)}`,
@@ -119,16 +172,27 @@ export default function SendMoneyScreen() {
       );
       router.replace('/(app)/(tabs)/home');
     } catch (e) {
-      Alert.alert(t('Transfer failed'), walletErrorMessage(e));
+      showAlert(t('Transfer failed'), walletErrorMessage(e));
     }
   };
 
   if (step === 'amount') {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-        <Header title={t('Send Money')} showBack onBack={handleBack} />
+        <Header
+          title={requesting ? t('Request Money') : t('Send Money')}
+          showBack
+          onBack={handleBack}
+        />
         <View style={styles.center}>
-          <Text style={[styles.hint, { color: palette.mutedForeground }]}>{t('Amount to Send')}</Text>
+          {to ? (
+            <Text style={[styles.linkTo, { color: palette.foreground }]}>
+              {requesting ? t('From') : t('To')} @{to}
+            </Text>
+          ) : null}
+          <Text style={[styles.hint, { color: palette.mutedForeground }]}>
+            {requesting ? t('Amount to Request') : t('Amount to Send')}
+          </Text>
           <View style={styles.amountRow}>
             <Text style={[styles.currency, { color: palette.mutedForeground }]}>EGP</Text>
             <TextInput
@@ -146,7 +210,7 @@ export default function SendMoneyScreen() {
               { color: overBalance ? palette.error : palette.mutedForeground, marginBottom: 16 },
             ]}
           >
-            {balanceCents == null
+            {requesting || balanceCents == null
               ? ' '
               : overBalance
                 ? t('Not enough balance (available {amount})', {
@@ -160,6 +224,7 @@ export default function SendMoneyScreen() {
                 key={q}
                 onPress={() => setAmount(String(q))}
                 style={[styles.quickBtn, { backgroundColor: palette.muted }]}
+                accessibilityRole="button"
               >
                 <Text style={{ fontWeight: '700', color: palette.foreground }}>{q}</Text>
               </Pressable>
@@ -167,8 +232,9 @@ export default function SendMoneyScreen() {
           </View>
           <GradientButton
             title={t('Continue')}
-            onPress={handleAmountNext}
+            onPress={() => void handleAmountNext()}
             disabled={amountCents == null || overBalance}
+            loading={findRecipient.isPending}
           />
         </View>
       </SafeAreaView>
@@ -181,6 +247,7 @@ export default function SendMoneyScreen() {
         key={c.id}
         onPress={() => chooseRecipient(c)}
         style={[styles.contactCard, { backgroundColor: palette.card, borderColor: palette.border }]}
+        accessibilityRole="button"
       >
         <LinearContactAvatar text={c.avatar} />
         <View style={styles.contactMid}>
@@ -195,7 +262,11 @@ export default function SendMoneyScreen() {
 
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-        <Header title={t('Send To')} showBack onBack={handleBack} />
+        <Header
+          title={requesting ? t('Request From') : t('Send To')}
+          showBack
+          onBack={handleBack}
+        />
         <ScrollView
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
@@ -270,10 +341,14 @@ export default function SendMoneyScreen() {
   const amt = amountCents ?? 0;
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-      <Header title={t('Confirm Transfer')} showBack onBack={handleBack} />
+      <Header
+        title={requesting ? t('Confirm Request') : t('Confirm Transfer')}
+        showBack
+        onBack={handleBack}
+      />
       <ScrollView contentContainerStyle={styles.confirmScroll} showsVerticalScrollIndicator={false}>
         <Text style={[styles.centerHint, { color: palette.mutedForeground }]}>
-          You&apos;re sending
+          {requesting ? t("You're asking for") : t("You're sending")}
         </Text>
         <Text style={[styles.bigAmount, { color: palette.primary }]}>
           {currency} {formatCents(amt)}
@@ -283,7 +358,9 @@ export default function SendMoneyScreen() {
           <View style={styles.contactRow}>
             <LinearContactAvatar text={selected?.avatar ?? ''} large />
             <View>
-              <Text style={[styles.smallMuted, { color: palette.mutedForeground }]}>{t('To')}</Text>
+              <Text style={[styles.smallMuted, { color: palette.mutedForeground }]}>
+                {requesting ? t('From') : t('To')}
+              </Text>
               <Text style={[styles.contactName, { color: palette.foreground }]}>
                 {selected?.name}
               </Text>
@@ -292,25 +369,29 @@ export default function SendMoneyScreen() {
               </Text>
             </View>
           </View>
-          <View style={[styles.divider, { borderColor: palette.border }]} />
-          <View style={styles.rowBetween}>
-            <Text style={{ color: palette.mutedForeground }}>{t('Transfer Fee')}</Text>
-            <Text style={{ fontWeight: '700', color: palette.foreground }}>{t('Free')}</Text>
-          </View>
-          <View style={styles.rowBetween}>
-            <Text style={{ color: palette.mutedForeground }}>{t('Total Amount')}</Text>
-            <Text style={{ fontWeight: '800', fontSize: 18, color: palette.foreground }}>
-              {currency} {formatCents(amt)}
-            </Text>
-          </View>
-          {balanceCents != null ? (
-            <View style={styles.rowBetween}>
-              <Text style={{ color: palette.mutedForeground }}>{t('Balance After')}</Text>
-              <Text style={{ fontWeight: '700', color: palette.foreground }}>
-                {currency} {formatCents(Math.max(balanceCents - amt, 0))}
-              </Text>
-            </View>
-          ) : null}
+          {requesting ? null : (
+            <>
+              <View style={[styles.divider, { borderColor: palette.border }]} />
+              <View style={styles.rowBetween}>
+                <Text style={{ color: palette.mutedForeground }}>{t('Transfer Fee')}</Text>
+                <Text style={{ fontWeight: '700', color: palette.foreground }}>{t('Free')}</Text>
+              </View>
+              <View style={styles.rowBetween}>
+                <Text style={{ color: palette.mutedForeground }}>{t('Total Amount')}</Text>
+                <Text style={{ fontWeight: '800', fontSize: 18, color: palette.foreground }}>
+                  {currency} {formatCents(amt)}
+                </Text>
+              </View>
+              {balanceCents != null ? (
+                <View style={styles.rowBetween}>
+                  <Text style={{ color: palette.mutedForeground }}>{t('Balance After')}</Text>
+                  <Text style={{ fontWeight: '700', color: palette.foreground }}>
+                    {currency} {formatCents(Math.max(balanceCents - amt, 0))}
+                  </Text>
+                </View>
+              ) : null}
+            </>
+          )}
         </View>
 
         <Text style={[styles.label, { color: palette.foreground }]}>{t('Add Note (Optional)')}</Text>
@@ -326,7 +407,9 @@ export default function SendMoneyScreen() {
         />
 
         <GradientButton
-          title={loading ? t('Processing...') : t('Confirm & Send')}
+          title={
+            loading ? t('Processing...') : requesting ? t('Send Request') : t('Confirm & Send')
+          }
           onPress={handleConfirm}
           loading={loading}
         />
@@ -368,6 +451,7 @@ const styles = StyleSheet.create({
   sectionLabel: { fontSize: 16, fontWeight: '700', marginTop: 12 },
   safe: { flex: 1 },
   center: { flex: 1, paddingHorizontal: 17, justifyContent: 'center', paddingBottom: 40 },
+  linkTo: { textAlign: 'center', marginBottom: 16, fontSize: 16, fontWeight: '700' },
   hint: { textAlign: 'center', marginBottom: 8, fontSize: 14 },
   amountRow: {
     flexDirection: 'row',

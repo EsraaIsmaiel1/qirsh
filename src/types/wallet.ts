@@ -13,12 +13,16 @@ export interface Transaction {
   icon: string;
   recipient?: string;
   sender?: string;
+  /** The other person's user id, unless they deleted their account. */
+  counterpartyId?: string;
   date: string;
   status: TransactionStatus;
   note?: string;
   /** false when the row was only logged for tracking (e.g. a cash expense). */
   affectsBalance: boolean;
   balanceAfterCents?: number;
+  /** true when a refunded top-up was taken back out of the wallet (not money sent to someone). */
+  topupRefund: boolean;
 }
 
 export interface Profile {
@@ -52,7 +56,7 @@ export interface ExpenseCategory {
   name: string;
   icon: string;
   color: string;
-  /** Spent this calendar month. */
+  /** Spent in the month asked for. */
   spentCents: number;
   /** Monthly budget, or null if the user hasn't set one. */
   budgetCents: number | null;
@@ -67,3 +71,17 @@ export interface MonthlyTotal {
   outCents: number;
   expenseCents: number;
 }
+
+/** One person asking another for money. */
+export type MoneyRequest = {
+  id: string;
+  /** True when someone is asking me. */
+  incoming: boolean;
+  /** The person asking me, or the one I asked. */
+  other: Contact;
+  amountCents: number;
+  currency: string;
+  note?: string;
+  status: 'pending' | 'paid' | 'declined' | 'cancelled';
+  createdAt: string;
+};

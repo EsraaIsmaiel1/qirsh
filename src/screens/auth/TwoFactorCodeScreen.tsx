@@ -57,7 +57,12 @@ export default function TwoFactorCodeScreen() {
           busy={busy}
           onComplete={(code) => void submit(code)}
         />
-        <Pressable onPress={() => void switchAccount()} style={styles.link} hitSlop={8}>
+        <Pressable
+          onPress={() => void switchAccount()}
+          style={styles.link}
+          hitSlop={8}
+          accessibilityRole="button"
+        >
           <Text style={[styles.linkText, { color: palette.primary }]}>
             {t('Use a different account')}
           </Text>

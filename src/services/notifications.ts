@@ -1,7 +1,7 @@
 /**
- * "Money received" alerts. While the app is open they are local notifications fed by
- * Supabase Realtime (useWalletRealtime). When it is closed, the send-push Edge Function
- * sends a remote push to the token registered here.
+ * "Money received" and "Money request" alerts. While the app is open they are local
+ * notifications fed by Supabase Realtime (useWalletRealtime). When it is closed, the
+ * send-push Edge Function sends a remote push to the token registered here.
  *
  * expo-notifications is loaded lazily so web and screens that never notify
  * don't pay for it.
@@ -10,6 +10,7 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
 import { supabase } from './supabase';
+import type { MoneyRequest } from '@/src/types/wallet';
 import { formatMoney } from '@/src/utils/money';
 import { t, useLanguageStore } from '@/src/i18n';
 
@@ -36,7 +37,7 @@ function loadModule(): Promise<NotificationsModule | null> {
       });
       if (Platform.OS === 'android') {
         await Notifications.setNotificationChannelAsync('money', {
-          name: 'Money received',
+          name: 'Money alerts',
           importance: Notifications.AndroidImportance.HIGH,
         });
       }
@@ -66,26 +67,44 @@ export async function requestNotificationPermission(): Promise<boolean> {
   }
 }
 
-export async function notifyMoneyReceived(input: {
+/** What a notification opens when tapped. The send-push Edge Function sends the same keys. */
+export type NotificationTarget = { transactionId?: string; requestId?: string };
+
+export function notifyMoneyReceived(input: {
   amountCents: number;
   currency: string;
   from?: string;
   transactionId?: string;
 }): Promise<void> {
+  const amount = formatMoney(input.amountCents, input.currency);
+  return notify(
+    t('Money received'),
+    input.from
+      ? t('{name} sent you {amount}.', { name: input.from, amount })
+      : t('You received {amount}.', { amount }),
+    input.transactionId ? { transactionId: input.transactionId } : {}
+  );
+}
+
+export function notifyMoneyRequested(request: MoneyRequest): Promise<void> {
+  return notify(
+    t('Money request'),
+    t('{name} is asking you for {amount}', {
+      name: request.other.name,
+      amount: formatMoney(request.amountCents, request.currency),
+    }),
+    { requestId: request.id }
+  );
+}
+
+async function notify(title: string, body: string, data: NotificationTarget): Promise<void> {
   const Notifications = await loadModule();
   if (!Notifications) return;
   try {
     const { granted } = await Notifications.getPermissionsAsync();
     if (!granted) return;
-    const amount = formatMoney(input.amountCents, input.currency);
     await Notifications.scheduleNotificationAsync({
-      content: {
-        title: t('Money received'),
-        body: input.from
-          ? t('{name} sent you {amount}.', { name: input.from, amount })
-          : t('You received {amount}.', { amount }),
-        data: input.transactionId ? { transactionId: input.transactionId } : {},
-      },
+      content: { title, body, data },
       trigger: Platform.OS === 'android' ? { channelId: 'money' } : null,
     });
   } catch {
@@ -131,18 +150,17 @@ export async function unregisterPushToken(): Promise<void> {
 }
 
 /**
- * Calls onOpen with the transaction id when a "money received" notification (local or push)
- * is tapped, including the tap that launched the app. Returns a function that stops listening.
+ * Calls onOpen with what to show when a notification (local or push) is tapped, including
+ * the tap that launched the app. Returns a function that stops listening.
  */
-export function onNotificationOpen(onOpen: (transactionId: string) => void): () => void {
+export function onNotificationOpen(onOpen: (target: NotificationTarget) => void): () => void {
   let stopped = false;
   let remove: (() => void) | undefined;
   void loadModule().then(async (Notifications) => {
     if (!Notifications || stopped) return;
     const open = (response: { notification: { request: { content: { data?: unknown } } } }) => {
-      const id = (response.notification.request.content.data as { transactionId?: unknown })
-        ?.transactionId;
-      if (typeof id === 'string') onOpen(id);
+      const data = response.notification.request.content.data as NotificationTarget | undefined;
+      if (data?.transactionId || data?.requestId) onOpen(data);
     };
     const sub = Notifications.addNotificationResponseReceivedListener(open);
     remove = () => sub.remove();

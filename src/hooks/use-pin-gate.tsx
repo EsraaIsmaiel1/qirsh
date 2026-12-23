@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
-import { Alert } from 'react-native';
 
+import { showAlert } from '@/src/components/AppAlert';
 import { PinPadModal } from '@/src/components/wallet/PinPad';
 import {
   disableBiometric,
@@ -71,13 +71,13 @@ export function usePinGate() {
         return true;
       }
       if (result.error === 'pin_locked') {
-        Alert.alert(t('PIN locked'), lockedMessage(result.lockedUntil), [
+        showAlert(t('PIN locked'), lockedMessage(result.lockedUntil), [
           { text: t('OK'), style: 'cancel' },
           { text: t('Forgot PIN?'), onPress: () => router.push('/(app)/change-pin') },
         ]);
         return false;
       }
-      Alert.alert(t('Set up your PIN'), t('Please create a payment PIN first.'));
+      showAlert(t('Set up your PIN'), t('Please create a payment PIN first.'));
       return false;
     },
     [router]
@@ -111,7 +111,7 @@ export function usePinGate() {
       try {
         const status = await getSecurityStatus();
         if (!status.hasPin) {
-          Alert.alert(
+          showAlert(
             t('Set up your payment PIN'),
             t('For your security, payments need a 6-digit PIN. It only takes a moment.'),
             [
@@ -122,7 +122,7 @@ export function usePinGate() {
           return null;
         }
         if (status.lockedUntil) {
-          Alert.alert(t('PIN locked'), lockedMessage(status.lockedUntil));
+          showAlert(t('PIN locked'), lockedMessage(status.lockedUntil));
           return null;
         }
 
@@ -134,7 +134,7 @@ export function usePinGate() {
           if (bio !== 'fallback') return bio;
         }
       } catch (e) {
-        Alert.alert(t('Something went wrong'), walletErrorMessage(e));
+        showAlert(t('Something went wrong'), walletErrorMessage(e));
         return null;
       }
 

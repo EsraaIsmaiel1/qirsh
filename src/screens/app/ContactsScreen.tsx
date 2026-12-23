@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -223,6 +224,7 @@ function ContactRow({
   onToggle: () => void;
   onDone: () => void;
 }) {
+  const router = useRouter();
   const rename = useRenameContact();
   const remove = useRemoveContact();
   const [nickname, setNickname] = useState(contact.nickname ?? '');
@@ -265,33 +267,59 @@ function ContactRow({
         !last && { borderBottomColor: palette.border, borderBottomWidth: StyleSheet.hairlineWidth },
       ]}
     >
-      <Pressable
-        onPress={onToggle}
-        style={styles.rowHead}
-        accessibilityRole="button"
-        accessibilityLabel={t('Edit {name}', { name: contact.name })}
-        accessibilityState={{ expanded: editing }}
-      >
-        <Avatar text={contact.avatar} palette={palette} />
-        <View style={styles.rowMid}>
-          <Text style={[styles.name, { color: palette.foreground }]} numberOfLines={1}>
-            {contact.name}
-          </Text>
-          <Text style={[styles.sub, { color: palette.mutedForeground }]} numberOfLines={1}>
-            {contact.nickname && contact.fullName
-              ? `${contact.fullName} · @${contact.walletTag}`
-              : `@${contact.walletTag}`}
-          </Text>
-        </View>
-        <DynamicIcon
-          name={editing ? 'x' : 'chevron-right'}
-          size={20}
-          color={palette.mutedForeground}
-        />
-      </Pressable>
+      <View style={styles.rowHead}>
+        <Pressable
+          onPress={onToggle}
+          style={[styles.rowHead, styles.rowMid]}
+          accessibilityRole="button"
+          accessibilityLabel={t('Edit {name}', { name: contact.name })}
+          accessibilityState={{ expanded: editing }}
+        >
+          <Avatar text={contact.avatar} palette={palette} />
+          <View style={styles.rowMid}>
+            <Text style={[styles.name, { color: palette.foreground }]} numberOfLines={1}>
+              {contact.name}
+            </Text>
+            <Text style={[styles.sub, { color: palette.mutedForeground }]} numberOfLines={1}>
+              {contact.nickname && contact.fullName
+                ? `${contact.fullName} · @${contact.walletTag}`
+                : `@${contact.walletTag}`}
+            </Text>
+          </View>
+          <DynamicIcon
+            name={editing ? 'x' : 'chevron-right'}
+            size={20}
+            color={palette.mutedForeground}
+          />
+        </Pressable>
+        <Pressable
+          onPress={() =>
+            router.push({ pathname: '/(app)/send', params: { to: contact.walletTag } })
+          }
+          style={[styles.sendBtn, { backgroundColor: palette.muted }]}
+          accessibilityRole="button"
+          accessibilityLabel={t('Send to {name}', { name: contact.name })}
+        >
+          <DynamicIcon name="send" size={18} color={palette.primary} />
+        </Pressable>
+      </View>
 
       {editing ? (
         <View style={styles.editor}>
+          <Pressable
+            onPress={() =>
+              router.push({
+                pathname: '/(app)/send',
+                params: { to: contact.walletTag, request: '1' },
+              })
+            }
+            style={[styles.btn, { backgroundColor: palette.muted }]}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.btnText, { color: palette.foreground }]}>
+              {t('Ask for money')}
+            </Text>
+          </Pressable>
           <TextInput
             value={nickname}
             onChangeText={(text) => {
@@ -389,6 +417,13 @@ const styles = StyleSheet.create({
   name: { fontSize: 15, fontWeight: '600' },
   sub: { fontSize: 13, marginTop: 2 },
   avatar: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  sendBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   avatarText: { color: '#fff', fontSize: 15, fontWeight: '700' },
   editor: { marginTop: 14, gap: 10 },
   error: { fontSize: 13, fontWeight: '600' },

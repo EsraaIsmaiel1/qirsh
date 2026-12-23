@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
 
+import { AlertHost } from '@/src/components/AppAlert';
 import { FONT } from '@/src/components/ui/Text';
 import { useLanguageStore } from '@/src/i18n';
 import { withMonitoring } from '@/src/services/monitoring';
@@ -62,8 +63,11 @@ function RootNavigation() {
           <Stack.Screen name="index" />
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(app)" />
+          <Stack.Screen name="legal" />
+          <Stack.Screen name="help" />
         </Stack>
       )}
+      <AlertHost />
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
     </NavThemeProvider>
   );

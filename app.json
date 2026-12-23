@@ -49,14 +49,22 @@
         "expo-image-picker",
         {
           "photosPermission": "Qirsh uses your photos to set your profile picture.",
-          "cameraPermission": false,
+          "cameraPermission": "Qirsh uses the camera to scan QR codes when you pay someone.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Qirsh uses the camera to scan QR codes when you pay someone.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
       ],
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Allow Qirsh to use Face ID to confirm payments."
+          "faceIDPermission": "Allow Qirsh to use Face ID to unlock the app and confirm payments."
         }
       ],
       [

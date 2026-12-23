@@ -7,6 +7,7 @@ import { queryClient } from '../services/query-client';
 import { setMonitoringUser } from '../services/monitoring';
 import { unregisterPushToken } from '../services/notifications';
 import { supabase } from '../services/supabase';
+import { useAppLockStore } from './app-lock-store';
 import { t } from '@/src/i18n';
 
 export type SignUpResult = {
@@ -84,6 +85,8 @@ export const useSessionStore = create<SessionState>((set) => ({
       password,
     });
     if (error) throw error;
+    // The password was just typed, so don't ask for the fingerprint as well.
+    useAppLockStore.getState().unlock();
     const next = await sessionState(data.session);
     set(next);
     return { needsMfa: next.needsMfa };

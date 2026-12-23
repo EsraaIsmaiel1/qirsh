@@ -3,20 +3,30 @@ import { useEffect } from 'react';
 
 import {
   addExpense,
+  blockUser,
+  closeMoneyRequest,
   countTransactions,
+  deleteCashExpense,
   findRecipient,
   getMonthlyTotals,
   getProfile,
   getTransaction,
   getWallet,
+  listBlockedUsers,
   listContacts,
   listExpenseCategories,
+  listMoneyRequests,
   listTopups,
   listTransactions,
+  monthOf,
+  monthRange,
+  payMoneyRequest,
   removeAvatar,
   removeBudget,
+  requestMoney,
   sendMoney,
   setBudget,
+  unblockUser,
   updateProfileName,
   uploadAvatar,
   type TransactionFilter,
@@ -26,7 +36,7 @@ import {
   renameContact,
   saveContact,
 } from '@/src/services/wallet-api';
-import { notifyMoneyReceived } from '@/src/services/notifications';
+import { notifyMoneyReceived, notifyMoneyRequested } from '@/src/services/notifications';
 import { usePrefsStore } from '@/src/store/prefs-store';
 import { getSecurityStatus } from '@/src/services/security-api';
 import { supabase } from '@/src/services/supabase';
@@ -45,9 +55,13 @@ export const walletKeys = {
   transactionCount: (uid: string) => ['wallet', uid, 'transaction-count'] as const,
   contacts: (uid: string) => ['wallet', uid, 'contacts'] as const,
   categories: (uid: string) => ['wallet', uid, 'categories'] as const,
+  categoryTransactions: (uid: string, categoryId: string, month: string) =>
+    ['wallet', uid, 'category-transactions', categoryId, month] as const,
   monthly: (uid: string, months: number) => ['wallet', uid, 'monthly', months] as const,
   security: (uid: string) => ['wallet', uid, 'security'] as const,
   topups: (uid: string) => ['wallet', uid, 'topups'] as const,
+  requests: (uid: string) => ['wallet', uid, 'requests'] as const,
+  blocked: (uid: string) => ['wallet', uid, 'blocked'] as const,
 };
 
 function useUserId(): string {
@@ -79,11 +93,22 @@ export function useTransactions(filter: TransactionFilter = 'all', limit = 100) 
     queryKey: walletKeys.transactions(uid, filter, limit),
     queryFn: () => listTransactions(uid, { filter, limit }),
     enabled: !!uid,
+    // Asking for more rows keeps the ones on screen until they arrive (queryKey[3] is the filter).
+    placeholderData: (rows, query) => (query?.queryKey[3] === filter ? rows : undefined),
   });
 }
 
 export function useRecentTransactions(limit = 5) {
   return useTransactions('all', limit);
+}
+
+/** Every transaction in a period, fetched when asked for (statements). */
+export function usePeriodTransactions() {
+  const uid = useUserId();
+  return useMutation({
+    mutationFn: (period: { from: string; before: string }) =>
+      listTransactions(uid, { ...period, limit: Infinity }),
+  });
 }
 
 export function useTransactionById(id?: string | string[]) {
@@ -123,11 +148,21 @@ export function useContacts() {
   });
 }
 
-export function useExpenseCategories() {
+/** Categories with what was spent in `month` (YYYY-MM-01, this month by default). */
+export function useExpenseCategories(month = monthOf()) {
   const uid = useUserId();
   return useQuery({
-    queryKey: walletKeys.categories(uid),
-    queryFn: listExpenseCategories,
+    queryKey: [...walletKeys.categories(uid), month],
+    queryFn: () => listExpenseCategories(month),
+    enabled: !!uid,
+  });
+}
+
+export function useCategoryTransactions(categoryId: string, month: string) {
+  const uid = useUserId();
+  return useQuery({
+    queryKey: walletKeys.categoryTransactions(uid, categoryId, month),
+    queryFn: () => listTransactions(uid, { ...monthRange(month), categoryId, limit: Infinity }),
     enabled: !!uid,
   });
 }
@@ -166,9 +201,53 @@ export function useSendMoney() {
   return useMutation({ mutationFn: sendMoney, onSettled: refresh });
 }
 
+export function useMoneyRequests() {
+  const uid = useUserId();
+  return useQuery({
+    queryKey: walletKeys.requests(uid),
+    queryFn: listMoneyRequests,
+    enabled: !!uid,
+  });
+}
+
+export function useRequestMoney() {
+  const refresh = useRefreshWallet();
+  return useMutation({ mutationFn: requestMoney, onSettled: refresh });
+}
+
+export function usePayMoneyRequest() {
+  const refresh = useRefreshWallet();
+  return useMutation({ mutationFn: payMoneyRequest, onSettled: refresh });
+}
+
+export function useCloseMoneyRequest() {
+  const refresh = useRefreshWallet();
+  return useMutation({ mutationFn: closeMoneyRequest, onSettled: refresh });
+}
+
+export function useBlockedUsers() {
+  const uid = useUserId();
+  return useQuery({ queryKey: walletKeys.blocked(uid), queryFn: listBlockedUsers, enabled: !!uid });
+}
+
+export function useBlockUser() {
+  const refresh = useRefreshWallet();
+  return useMutation({ mutationFn: blockUser, onSettled: refresh });
+}
+
+export function useUnblockUser() {
+  const refresh = useRefreshWallet();
+  return useMutation({ mutationFn: unblockUser, onSettled: refresh });
+}
+
 export function useAddExpense() {
   const refresh = useRefreshWallet();
   return useMutation({ mutationFn: addExpense, onSettled: refresh });
+}
+
+export function useDeleteCashExpense() {
+  const refresh = useRefreshWallet();
+  return useMutation({ mutationFn: deleteCashExpense, onSuccess: refresh });
 }
 
 export function useUpdateProfileName() {
@@ -282,6 +361,26 @@ export function useWalletRealtime() {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'wallets', filter: `user_id=eq.${uid}` },
         refresh
+      )
+      // Row-level security limits this to requests I sent or received.
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'money_requests' },
+        async (payload) => {
+          void refresh();
+          const row = payload.new as { id?: string; payer_id?: string };
+          if (
+            payload.eventType !== 'INSERT' ||
+            row.payer_id !== uid ||
+            !usePrefsStore.getState().prefs.notificationsEnabled
+          ) {
+            return;
+          }
+          // The row has no name in it, so read the request the way the app shows it.
+          const requests = await listMoneyRequests().catch(() => []);
+          const request = requests.find((r) => r.id === row.id);
+          if (request) void notifyMoneyRequested(request);
+        }
       )
       .on(
         'postgres_changes',

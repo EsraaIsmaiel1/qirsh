@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { showAlert } from '@/src/components/AppAlert';
 import { Text } from '@/src/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -22,12 +23,15 @@ import {
   notificationsSupported,
   requestNotificationPermission,
 } from '@/src/services/notifications';
+import { useAppLockStore } from '@/src/store/app-lock-store';
 import { usePrefs, usePrefsStore } from '@/src/store/prefs-store';
 import {
+  confirmDeviceOwner,
   disableBiometric,
   enableBiometric,
   isBiometricAvailable,
   isBiometricEnabled,
+  isDeviceSecured,
 } from '@/src/services/biometric';
 import { authErrorMessage, useSession } from '@/src/store/session-store';
 import { formatCents, initials } from '@/src/utils/money';
@@ -43,7 +47,7 @@ export default function SettingsScreen() {
   const t = useT();
   const lang = useLanguageStore((s) => s.lang);
   const setLang = useLanguageStore((s) => s.setLang);
-  const { notificationsEnabled } = usePrefs();
+  const { notificationsEnabled, appLock } = usePrefs();
   const updatePrefs = usePrefsStore((s) => s.update);
   const [biometric, setBiometric] = useState(false);
   const profile = useProfile();
@@ -79,7 +83,7 @@ export default function SettingsScreen() {
       return;
     }
     if (!bioAvailable) {
-      Alert.alert(
+      showAlert(
         t('Not available'),
         t('Set up a fingerprint or Face ID in your phone settings first, then try again.')
       );
@@ -94,20 +98,40 @@ export default function SettingsScreen() {
     setBiometric(await enableBiometric(userId, auth.pin));
   };
 
+  const toggleAppLock = async () => {
+    if (appLock) {
+      await updatePrefs({ appLock: false });
+      return;
+    }
+    if (!(await isDeviceSecured())) {
+      showAlert(
+        t('Not available'),
+        Platform.OS === 'web'
+          ? t('App lock works in the Qirsh app on your phone.')
+          : t('Set up a screen lock in your phone settings first, then try again.')
+      );
+      return;
+    }
+    // Prove it works before relying on it.
+    if (!(await confirmDeviceOwner(t('Confirm to lock Qirsh')))) return;
+    useAppLockStore.getState().unlock();
+    await updatePrefs({ appLock: true });
+  };
+
   const toggleNotifications = async () => {
     if (notificationsEnabled) {
       await updatePrefs({ notificationsEnabled: false });
       return;
     }
     if (!notificationsSupported()) {
-      Alert.alert(t('Not available'), t('Money received alerts work in the Qirsh app on your phone.'));
+      showAlert(t('Not available'), t('Money alerts work in the Qirsh app on your phone.'));
       return;
     }
     if (!(await requestNotificationPermission())) {
-      Alert.alert(
+      showAlert(
         t('Notifications are off'),
         t(
-          'Allow notifications for Qirsh in your phone settings to get alerts when you receive money.'
+          'Allow notifications for Qirsh in your phone settings to get alerts about money and requests.'
         )
       );
       return;
@@ -117,7 +141,7 @@ export default function SettingsScreen() {
 
   const toggleLanguage = async () => {
     if (await setLang(lang === 'ar' ? 'en' : 'ar')) {
-      Alert.alert(t('Restart needed'), t('Close and reopen Qirsh to finish switching the layout.'));
+      showAlert(t('Restart needed'), t('Close and reopen Qirsh to finish switching the layout.'));
     }
   };
 
@@ -152,7 +176,7 @@ export default function SettingsScreen() {
   };
 
   const signOutOthers = () => {
-    Alert.alert(
+    showAlert(
       t('Sign out other devices?'),
       t('Every other phone or browser signed in to your account will be signed out. This one stays signed in.'),
       [
@@ -162,8 +186,8 @@ export default function SettingsScreen() {
           style: 'destructive',
           onPress: async () => {
             const { error } = await supabase.auth.signOut({ scope: 'others' });
-            if (error) Alert.alert(t('Something went wrong'), authErrorMessage(error));
-            else Alert.alert(t('Done'), t('Your other devices have been signed out.'));
+            if (error) showAlert(t('Something went wrong'), authErrorMessage(error));
+            else showAlert(t('Done'), t('Your other devices have been signed out.'));
           },
         },
       ]
@@ -262,12 +286,12 @@ export default function SettingsScreen() {
           <SettingsToggleRow
             palette={palette}
             icon="bell"
-            title={t('Money received alerts')}
+            title={t('Money alerts')}
             subtitle={
               !notificationsSupported()
                 ? t('Not available on web')
                 : notificationsEnabled
-                  ? t('Notify me while the app is open')
+                  ? t('When you receive money or a request')
                   : t('Off')
             }
             value={notificationsEnabled && notificationsSupported()}
@@ -290,6 +314,18 @@ export default function SettingsScreen() {
             }
             value={biometric}
             onToggle={toggleBiometric}
+          />
+          <SettingsToggleRow
+            palette={palette}
+            icon="lock"
+            title={t('Lock Qirsh')}
+            subtitle={
+              Platform.OS === 'web'
+                ? t('Not available on web')
+                : t('Ask for your fingerprint, face or phone passcode when you open it')
+            }
+            value={appLock && Platform.OS !== 'web'}
+            onToggle={toggleAppLock}
           />
           <SettingsRow
             palette={palette}
@@ -326,6 +362,33 @@ export default function SettingsScreen() {
           />
         </View>
         {pinModal}
+
+        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <Text style={[styles.sectionTitle, { color: palette.foreground }]}>
+            {t('Help and legal')}
+          </Text>
+          <SettingsRow
+            palette={palette}
+            icon="help-circle"
+            title={t('Help')}
+            subtitle={t('Common questions and contact')}
+            onPress={() => router.push('/help')}
+          />
+          <SettingsRow
+            palette={palette}
+            icon="statement"
+            title={t('Terms of Service')}
+            subtitle={t('The rules for using Qirsh')}
+            onPress={() => router.push('/legal')}
+          />
+          <SettingsRow
+            palette={palette}
+            icon="shield"
+            title={t('Privacy Policy')}
+            subtitle={t('What Qirsh stores and who sees it')}
+            onPress={() => router.push({ pathname: '/legal', params: { doc: 'privacy' } })}
+          />
+        </View>
 
         <Pressable
           onPress={handleLogout}

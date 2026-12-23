@@ -1,10 +1,11 @@
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { showAlert } from '@/src/components/AppAlert';
 import { Text } from '@/src/components/ui/Text';
 import { GradientButton } from '@/src/components/wallet/GradientButton';
 import { Header } from '@/src/components/wallet/Header';
@@ -74,7 +75,7 @@ export default function TwoFactorScreen() {
         code,
       });
       if (verifyError) throw verifyError;
-      Alert.alert(
+      showAlert(
         t('Two-factor sign-in is on'),
         t('Next time you sign in, Qirsh will ask for a code from your authenticator app.')
       );
@@ -93,7 +94,7 @@ export default function TwoFactorScreen() {
 
   const turnOff = () => {
     if (!factorId) return;
-    Alert.alert(
+    showAlert(
       t('Turn off two-factor sign-in?'),
       t('Anyone with your password could then sign in without a code.'),
       [
@@ -106,7 +107,7 @@ export default function TwoFactorScreen() {
             const { error: offError } = await supabase.auth.mfa.unenroll({ factorId });
             setBusy(false);
             if (offError) {
-              Alert.alert(t('Something went wrong'), authErrorMessage(offError));
+              showAlert(t('Something went wrong'), authErrorMessage(offError));
               return;
             }
             await supabase.auth.refreshSession();
@@ -120,7 +121,7 @@ export default function TwoFactorScreen() {
   const copySecret = async () => {
     if (!setup) return;
     await Clipboard.setStringAsync(setup.secret);
-    Alert.alert(t('Copied'), t('Paste this key into your authenticator app.'));
+    showAlert(t('Copied'), t('Paste this key into your authenticator app.'));
   };
 
   return (
@@ -148,7 +149,11 @@ export default function TwoFactorScreen() {
               {setup.secret}
             </Text>
           </Pressable>
-          <Pressable onPress={() => void Linking.openURL(setup.uri)} hitSlop={8}>
+          <Pressable
+            onPress={() => void Linking.openURL(setup.uri)}
+            hitSlop={8}
+            accessibilityRole="button"
+          >
             <Text style={[styles.link, { color: palette.primary }]}>
               {t('Open in authenticator app on this phone')}
             </Text>

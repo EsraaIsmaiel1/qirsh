@@ -29,6 +29,27 @@ export async function isBiometricAvailable(): Promise<boolean> {
   }
 }
 
+/** True when the phone has a passcode, fingerprint or face to check. */
+export async function isDeviceSecured(): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  try {
+    return (
+      (await LocalAuthentication.getEnrolledLevelAsync()) !== LocalAuthentication.SecurityLevel.NONE
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Asks for the fingerprint or face, falling back to the phone's own passcode. */
+export async function confirmDeviceOwner(prompt: string): Promise<boolean> {
+  try {
+    return (await LocalAuthentication.authenticateAsync({ promptMessage: prompt })).success;
+  } catch {
+    return false;
+  }
+}
+
 export async function isBiometricEnabled(userId: string): Promise<boolean> {
   if (Platform.OS === 'web' || !userId) return false;
   try {

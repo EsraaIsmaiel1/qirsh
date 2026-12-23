@@ -2,6 +2,7 @@
  * Transaction receipts: a PDF (expo-print) that the user can save or send,
  * and a short plain-text version for the system share sheet.
  */
+import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { Platform, Share } from 'react-native';
@@ -11,9 +12,9 @@ import { formatCents } from '@/src/utils/money';
 import { formatDate, isRTL, t } from '@/src/i18n';
 import { statusLabel } from '@/src/utils/activity';
 
-const BRAND = { green: '#0B5F57', gold: '#F0B341', sand: '#FAF6EC', ink: '#13201E', muted: '#5F6B68' };
+export const BRAND = { green: '#0B5F57', gold: '#F0B341', sand: '#FAF6EC', ink: '#13201E', muted: '#5F6B68' };
 
-function escapeHtml(s: string): string {
+export function escapeHtml(s: string): string {
   return s
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -22,7 +23,8 @@ function escapeHtml(s: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function title(tx: Transaction): string {
+export function transactionTitle(tx: Transaction): string {
+  if (tx.topupRefund) return t('Top-up refunded');
   if (tx.type === 'transfer') return tx.direction === 'in' ? t('Money received') : t('Money sent');
   if (tx.type === 'income') return t('Income');
   return t('Expense');
@@ -88,7 +90,7 @@ export function buildReceiptHtml(tx: Transaction): string {
       <div class="sub">${escapeHtml(t('Transaction receipt'))}</div>
     </div>
     <div class="amount">
-      <div class="label">${escapeHtml(title(tx))}</div>
+      <div class="label">${escapeHtml(transactionTitle(tx))}</div>
       <div class="value">${escapeHtml(signedAmount(tx))}</div>
     </div>
     <table>${rows}</table>
@@ -99,29 +101,72 @@ export function buildReceiptHtml(tx: Transaction): string {
 </body></html>`;
 }
 
+/** expo-print ignores `html` on web and prints the app itself, so print a hidden frame instead. */
+function printOnWeb(html: string) {
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'position:fixed;width:0;height:0;border:0';
+  frame.setAttribute('aria-hidden', 'true');
+  frame.srcdoc = html;
+  frame.onload = () => {
+    const page = frame.contentWindow;
+    if (!page) return;
+    page.onafterprint = () => frame.remove();
+    page.focus();
+    page.print();
+  };
+  document.body.appendChild(frame);
+}
+
 /**
  * Native: renders a PDF and opens the share sheet (Save to Files, Drive, WhatsApp…).
  * Web: opens the browser print dialog, where "Save as PDF" is available.
  */
-export async function downloadReceipt(tx: Transaction): Promise<void> {
-  const html = buildReceiptHtml(tx);
+export async function savePdf(html: string, dialogTitle: string): Promise<void> {
   if (Platform.OS === 'web') {
-    await Print.printAsync({ html });
+    printOnWeb(html);
     return;
   }
   const { uri } = await Print.printToFileAsync({ html });
+  await shareFile(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle });
+}
+
+async function shareFile(uri: string, options: Sharing.SharingOptions): Promise<void> {
   if (!(await Sharing.isAvailableAsync())) {
     throw new Error(t('Sharing is not available on this device.'));
   }
-  await Sharing.shareAsync(uri, {
-    mimeType: 'application/pdf',
-    UTI: 'com.adobe.pdf',
-    dialogTitle: t('Save or send receipt'),
+  await Sharing.shareAsync(uri, options);
+}
+
+/** Native: opens the share sheet. Web: downloads the file. */
+export async function saveCsv(csv: string, name: string, dialogTitle: string): Promise<void> {
+  // Without this mark, Excel shows Arabic as gibberish.
+  const content = `\uFEFF${csv}`;
+  if (Platform.OS === 'web') {
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/csv' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.click();
+    // Revoking right away cancels the download in some browsers.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    return;
+  }
+  const file = new File(Paths.cache, name);
+  file.create({ overwrite: true });
+  file.write(content);
+  await shareFile(file.uri, {
+    mimeType: 'text/csv',
+    UTI: 'public.comma-separated-values-text',
+    dialogTitle,
   });
 }
 
+export async function downloadReceipt(tx: Transaction): Promise<void> {
+  await savePdf(buildReceiptHtml(tx), t('Save or send receipt'));
+}
+
 export function receiptText(tx: Transaction): string {
-  const lines = [`${t('Qirsh receipt')}: ${title(tx)}`, signedAmount(tx), ''];
+  const lines = [`${t('Qirsh receipt')}: ${transactionTitle(tx)}`, signedAmount(tx), ''];
   for (const [k, v] of receiptRows(tx)) lines.push(`${k}: ${v}`);
   return lines.join('\n');
 }

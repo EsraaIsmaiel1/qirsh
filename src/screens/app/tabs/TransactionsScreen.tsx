@@ -1,5 +1,6 @@
+import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/src/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,6 +13,10 @@ import { walletErrorMessage } from '@/src/services/wallet-api';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import { matchesSearch } from '@/src/utils/activity';
 import { t, useT } from '@/src/i18n';
+
+const PAGE = 100;
+// shortcut: search reads at most this many rows; move it into the database if anyone passes it.
+const SEARCHED = 10000;
 
 type Filter = 'all' | 'income' | 'expense' | 'transfer';
 
@@ -30,20 +35,34 @@ function emptyMessage(filter: Filter): string {
 }
 
 export default function TransactionsScreen() {
+  const router = useRouter();
   const { palette } = useWalletTheme();
   useT();
   const [filter, setFilter] = useState<Filter>('all');
 
   const [search, setSearch] = useState('');
 
-  const query = useTransactions(filter);
-  // shortcut: searches only the latest 100 loaded rows; move to a server-side ilike query if users need older history.
-  const list = (query.data ?? []).filter((tx) => matchesSearch(tx, search));
   const searching = search.trim().length > 0;
+  const [limit, setLimit] = useState(PAGE);
+  const query = useTransactions(filter, searching ? SEARCHED : limit);
+  const loadingMore = query.isPlaceholderData;
+  const list = (query.data ?? []).filter((tx) => matchesSearch(tx, search));
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
-      <Header title={t('Transactions')} />
+      <Header
+        title={t('Transactions')}
+        action={
+          <Pressable
+            onPress={() => router.push('/(app)/statements')}
+            style={[styles.headerBtn, { backgroundColor: palette.muted }]}
+            accessibilityRole="button"
+            accessibilityLabel={t('Statements')}
+          >
+            <DynamicIcon name="statement" size={20} color={palette.foreground} />
+          </Pressable>
+        }
+      />
       <View
         style={[styles.search, { backgroundColor: palette.muted, borderColor: palette.border }]}
       >
@@ -87,6 +106,8 @@ export default function TransactionsScreen() {
                     backgroundColor: active ? palette.primary : palette.muted,
                   },
                 ]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
               >
                 <Text
                   style={{
@@ -103,46 +124,63 @@ export default function TransactionsScreen() {
         </ScrollView>
       </View>
 
-      <ScrollView
+      <FlatList
+        data={query.isError ? [] : list}
+        keyExtractor={(tx) => tx.id}
+        renderItem={({ item }) => <TransactionItem transaction={item} />}
         style={styles.list}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        onEndReached={() => {
+          // A full page means there may be older ones.
+          if (!searching && !loadingMore && query.data?.length === limit) setLimit(limit + PAGE);
+        }}
+        ListFooterComponent={
+          loadingMore && list.length > 0 ? <ActivityIndicator color={palette.primary} /> : undefined
+        }
         refreshControl={
           <RefreshControl
-            refreshing={query.isRefetching}
+            refreshing={query.isRefetching && !loadingMore}
             onRefresh={() => void query.refetch()}
             tintColor={palette.primary}
           />
         }
-      >
-        {query.isLoading ? (
-          <LoadingState />
-        ) : query.isError ? (
-          <ErrorState message={walletErrorMessage(query.error)} onRetry={() => query.refetch()} />
-        ) : list.length > 0 ? (
-          list.map((tx) => <TransactionItem key={tx.id} transaction={tx} />)
-        ) : (
-          <View style={styles.empty}>
-            <View style={[styles.emptyIcon, { backgroundColor: palette.muted }]}>
-              <DynamicIcon name="filter" size={40} color={palette.mutedForeground} />
+        ListEmptyComponent={
+          query.isLoading || loadingMore ? (
+            <LoadingState />
+          ) : query.isError ? (
+            <ErrorState message={walletErrorMessage(query.error)} onRetry={() => query.refetch()} />
+          ) : (
+            <View style={styles.empty}>
+              <View style={[styles.emptyIcon, { backgroundColor: palette.muted }]}>
+                <DynamicIcon name="filter" size={40} color={palette.mutedForeground} />
+              </View>
+              <Text style={[styles.emptyTitle, { color: palette.foreground }]}>
+                {t('No Transactions Found')}
+              </Text>
+              <Text style={[styles.emptySub, { color: palette.mutedForeground }]}>
+                {searching
+                  ? t('Nothing matches “{query}”.', { query: search.trim() })
+                  : emptyMessage(filter)}
+              </Text>
             </View>
-            <Text style={[styles.emptyTitle, { color: palette.foreground }]}>
-              {t('No Transactions Found')}
-            </Text>
-            <Text style={[styles.emptySub, { color: palette.mutedForeground }]}>
-              {searching
-                ? t('Nothing matches “{query}”.', { query: search.trim() })
-                : emptyMessage(filter)}
-            </Text>
-          </View>
-        )}
-      </ScrollView>
+          )
+        }
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
+  headerBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   search: {
     flexDirection: 'row',
     alignItems: 'center',

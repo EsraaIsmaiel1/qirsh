@@ -14,6 +14,7 @@ function tx(overrides: Partial<Transaction> = {}): Transaction {
     date: '2026-12-01T10:00:00Z',
     status: 'completed',
     affectsBalance: true,
+    topupRefund: false,
     ...overrides,
   };
 }
@@ -53,6 +54,9 @@ describe('activityText', () => {
     expect(activityText(tx({ type: 'transfer', direction: 'out' })).body).toBe(
       'You sent EGP 1,250.00 to a contact.'
     );
+    expect(
+      activityText(tx({ type: 'transfer', recipient: 'Paymob', topupRefund: true })).title
+    ).toBe('Top-up refunded');
     expect(activityText(tx({ type: 'income', direction: 'in' })).title).toBe('Money added');
     expect(activityText(tx())).toEqual({
       title: 'Expense paid',

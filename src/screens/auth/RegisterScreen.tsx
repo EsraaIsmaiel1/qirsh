@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -9,6 +8,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import { showAlert } from '@/src/components/AppAlert';
 import { Text, TextInput } from '@/src/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -59,7 +59,7 @@ export default function RegisterScreen() {
     try {
       const { needsEmailConfirmation } = await signUp(name, email, password);
       if (needsEmailConfirmation) {
-        Alert.alert(
+        showAlert(
           t('Check your email'),
           t('We sent a confirmation link to {email}. Confirm it, then sign in.', {
             email: email.trim(),
@@ -138,7 +138,12 @@ export default function RegisterScreen() {
                 secureTextEntry={!showPassword}
                 style={[styles.input, { color: palette.foreground, flex: 1 }]}
               />
-              <Pressable onPress={() => setShowPassword(!showPassword)}>
+              <Pressable
+                onPress={() => setShowPassword(!showPassword)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? t('Hide password') : t('Show password')}
+              >
                 <DynamicIcon
                   name={showPassword ? 'eye-off' : 'eye'}
                   size={20}
@@ -183,6 +188,24 @@ export default function RegisterScreen() {
                 {t('I agree to the Terms of Service and Privacy Policy')}
               </Text>
             </Pressable>
+            <View style={styles.termsLinks}>
+              <Pressable
+                onPress={() => router.push('/legal')}
+                accessibilityRole="link"
+              >
+                <Text style={[styles.termsLink, { color: palette.primary }]}>
+                  {t('Terms of Service')}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => router.push({ pathname: '/legal', params: { doc: 'privacy' } })}
+                accessibilityRole="link"
+              >
+                <Text style={[styles.termsLink, { color: palette.primary }]}>
+                  {t('Privacy Policy')}
+                </Text>
+              </Pressable>
+            </View>
 
             {error ? (
               <Text style={[styles.error, { color: palette.error }]} accessibilityRole="alert">
@@ -201,7 +224,7 @@ export default function RegisterScreen() {
               <Text style={{ color: palette.mutedForeground, fontSize: 14 }}>
                 {t('Already have an account?')}{' '}
               </Text>
-              <Pressable onPress={() => router.push('/(auth)/login')}>
+              <Pressable onPress={() => router.push('/(auth)/login')} accessibilityRole="button">
                 <Text style={{ color: palette.primary, fontWeight: '700', fontSize: 14 }}>
                   {t('Sign In')}
                 </Text>
@@ -259,6 +282,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  termsLinks: { flexDirection: 'row', gap: 20, marginTop: -12, marginBottom: 8, marginStart: 32 },
+  termsLink: { fontSize: 13, fontWeight: '700', lineHeight: 44 },
   termsText: { flex: 1, fontSize: 12, lineHeight: 18 },
   signupRow: {
     flexDirection: 'row',

@@ -1,5 +1,6 @@
-import { Alert, Pressable } from 'react-native';
+import { Pressable } from 'react-native';
 
+import { showAlert } from '@/src/components/AppAlert';
 import { Text } from '@/src/components/ui/Text';
 import { t, useLanguageStore } from '@/src/i18n';
 
@@ -10,7 +11,7 @@ export function LanguageToggle({ color }: { color: string }) {
 
   const toggle = async () => {
     if (await setLang(lang === 'ar' ? 'en' : 'ar')) {
-      Alert.alert(t('Restart needed'), t('Close and reopen Qirsh to finish switching the layout.'));
+      showAlert(t('Restart needed'), t('Close and reopen Qirsh to finish switching the layout.'));
     }
   };
 

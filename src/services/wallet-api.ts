@@ -4,10 +4,12 @@
  * src/hooks/use-wallet-data.ts, which wrap these functions in React Query.
  */
 import type { PostgrestError } from '@supabase/supabase-js';
+import { addMonths, format, parseISO } from 'date-fns';
 
 import type {
   Contact,
   ExpenseCategory,
+  MoneyRequest,
   MonthlyTotal,
   Profile,
   Transaction,
@@ -32,12 +34,19 @@ const ERROR_MESSAGES: Record<string, () => string> = {
   invalid_amount: () => t('Please enter a valid amount.'),
   amount_exceeds_limit: () => t('This amount is above the per-transfer limit.'),
   daily_limit_exceeded: () => t('You have reached your daily sending limit. Try again tomorrow.'),
+  invalid_date: () => t('Choose a day in the past year.'),
   note_too_long: () => t('The note is too long (280 characters max).'),
   cannot_send_to_self: () => t("You can't send money to yourself."),
+  cannot_request_from_self: () => t("You can't ask yourself for money."),
+  request_already_pending: () => t('You already have a request waiting for this person.'),
+  request_not_allowed: () => t("You can't ask this person for money."),
+  request_closed: () => t('This request is no longer open.'),
+  too_many_requests: () => t('You have sent too many requests today. Try again tomorrow.'),
   recipient_not_found: () => t("We couldn't find that recipient."),
   currency_mismatch: () => t("The recipient's wallet uses a different currency."),
   insufficient_funds: () => t("You don't have enough balance for this."),
   category_not_found: () => t('That category no longer exists.'),
+  transaction_not_found: () => t('That expense no longer exists.'),
   wallet_not_found: () => t("We couldn't find your wallet. Please contact support."),
   authorization_required: () => t('Please confirm the payment with your PIN again.'),
   authorization_expired: () => t('Your PIN confirmation expired. Please try again.'),
@@ -96,18 +105,21 @@ type TransactionRow = {
   direction: TransactionDirection;
   amount_cents: number;
   currency: string;
+  counterparty_user_id: string | null;
   counterparty_name: string | null;
   note: string | null;
   status: TransactionStatus;
   affects_balance: boolean;
   balance_after_cents: number | null;
+  transfer_group: string | null;
   created_at: string;
   category: { name: string; icon: string } | null;
 };
 
 const TRANSACTION_COLUMNS =
-  'id, type, direction, amount_cents, currency, counterparty_name, note, status, ' +
-  'affects_balance, balance_after_cents, created_at, category:categories(name, icon)';
+  'id, type, direction, amount_cents, currency, counterparty_user_id, counterparty_name, ' +
+  'note, status, ' +
+  'affects_balance, balance_after_cents, transfer_group, created_at, category:categories(name, icon)';
 
 /** The built-in categories are stored in English; users' own categories are shown as typed. */
 export function categoryLabel(name: string): string {
@@ -140,8 +152,15 @@ export function categoryLabel(name: string): string {
 }
 
 function mapTransaction(r: TransactionRow): Transaction {
-  const fallbackName =
-    r.type === 'transfer' ? t('Transfer') : r.type === 'income' ? t('Income') : t('Expense');
+  // Every transfer between people has a transfer_group; reverse_topup() writes none.
+  const topupRefund = r.type === 'transfer' && r.transfer_group == null;
+  const fallbackName = topupRefund
+    ? t('Top-up refunded')
+    : r.type === 'transfer'
+      ? t('Transfer')
+      : r.type === 'income'
+        ? t('Income')
+        : t('Expense');
   const fallbackIcon =
     r.type === 'transfer' ? 'arrow-right-left' : r.type === 'income' ? 'plus' : 'tag';
   const counterparty = r.counterparty_name?.trim() || undefined;
@@ -156,11 +175,22 @@ function mapTransaction(r: TransactionRow): Transaction {
     icon: r.category?.icon ?? fallbackIcon,
     recipient: r.direction === 'out' ? counterparty : undefined,
     sender: r.direction === 'in' ? counterparty : undefined,
+    counterpartyId: r.counterparty_user_id ?? undefined,
     date: r.created_at,
     status: r.status,
     note: r.note ?? undefined,
     affectsBalance: r.affects_balance,
     balanceAfterCents: r.balance_after_cents == null ? undefined : Number(r.balance_after_cents),
+    topupRefund,
+  };
+}
+
+function mapPerson(r: { id: string; full_name: string; wallet_tag: string }): Contact {
+  return {
+    id: r.id,
+    name: r.full_name || `@${r.wallet_tag}`,
+    walletTag: r.wallet_tag,
+    avatar: initials(r.full_name || r.wallet_tag),
   };
 }
 
@@ -206,20 +236,46 @@ export async function getWallet(userId: string): Promise<Wallet> {
 
 export type TransactionFilter = 'all' | 'income' | 'expense' | 'transfer';
 
+/** Supabase returns at most this many rows per request (max_rows in supabase/config.toml). */
+const PAGE_SIZE = 1000;
+
+/** Newest first, from `from` up to but not including `before` (ISO times). Limits above PAGE_SIZE are read in several requests. */
 export async function listTransactions(
   userId: string,
-  { filter = 'all', limit = 50 }: { filter?: TransactionFilter; limit?: number } = {}
+  {
+    filter = 'all',
+    limit = 50,
+    from,
+    before,
+    categoryId,
+  }: {
+    filter?: TransactionFilter;
+    limit?: number;
+    from?: string;
+    before?: string;
+    categoryId?: string;
+  } = {}
 ): Promise<Transaction[]> {
-  let query = supabase
-    .from('transactions')
-    .select(TRANSACTION_COLUMNS)
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(limit);
-  if (filter !== 'all') query = query.eq('type', filter);
+  const all: TransactionRow[] = [];
+  while (all.length < limit) {
+    const size = Math.min(PAGE_SIZE, limit - all.length);
+    let query = supabase
+      .from('transactions')
+      .select(TRANSACTION_COLUMNS)
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .order('id') // keeps pages from overlapping when two rows share a time
+      .range(all.length, all.length + size - 1);
+    if (filter !== 'all') query = query.eq('type', filter);
+    if (categoryId) query = query.eq('category_id', categoryId);
+    if (from) query = query.gte('created_at', from);
+    if (before) query = query.lt('created_at', before);
 
-  const rows = check(await query) as unknown as TransactionRow[];
-  return rows.map(mapTransaction);
+    const rows = check(await query) as unknown as TransactionRow[];
+    all.push(...rows);
+    if (rows.length < size) break;
+  }
+  return all.map(mapTransaction);
 }
 
 export async function getTransaction(id: string): Promise<Transaction | null> {
@@ -302,21 +358,26 @@ export async function findRecipient(query: string): Promise<Contact | null> {
     full_name: string;
     wallet_tag: string;
   }[];
-  const r = rows[0];
-  if (!r) return null;
-  return {
-    id: r.id,
-    name: r.full_name || `@${r.wallet_tag}`,
-    walletTag: r.wallet_tag,
-    avatar: initials(r.full_name || r.wallet_tag),
-  };
+  return rows[0] ? mapPerson(rows[0]) : null;
 }
 
-/** Expense categories with this month's spending and the user's budget. */
-export async function listExpenseCategories(): Promise<ExpenseCategory[]> {
+/** First day of a date's month (today by default) in the phone's time zone, YYYY-MM-DD. */
+export function monthOf(date = new Date()): string {
+  return format(date, 'yyyy-MM-01');
+}
+
+/** Start and end of a YYYY-MM-DD month in the phone's time zone. */
+export function monthRange(month: string): { from: string; before: string } {
+  const start = parseISO(month);
+  return { from: start.toISOString(), before: addMonths(start, 1).toISOString() };
+}
+
+/** Expense categories with the spending in a month (this one by default) and the user's budget. */
+export async function listExpenseCategories(month = monthOf()): Promise<ExpenseCategory[]> {
+  const { from, before } = monthRange(month);
   // RLS only returns the user's own rows when filtering out built-ins (user_id null).
   const [spending, own] = await Promise.all([
-    supabase.rpc('spending_by_category'),
+    supabase.rpc('spending_by_category', { p_from: from, p_to: before }),
     supabase.from('categories').select('id').not('user_id', 'is', null),
   ]);
   const ownIds = new Set((check(own) as { id: string }[]).map((r) => r.id));
@@ -340,7 +401,8 @@ export async function listExpenseCategories(): Promise<ExpenseCategory[]> {
 }
 
 export async function getMonthlyTotals(months = 6): Promise<MonthlyTotal[]> {
-  const rows = check(await supabase.rpc('monthly_totals', { p_months: months })) as {
+  const p_tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC';
+  const rows = check(await supabase.rpc('monthly_totals', { p_months: months, p_tz })) as {
     month: string;
     in_cents: number;
     out_cents: number;
@@ -472,6 +534,11 @@ export async function deleteCategory(categoryId: string): Promise<void> {
   check(await supabase.from('categories').delete().eq('id', categoryId));
 }
 
+/** Removes a logged cash expense. The database refuses anything that moved money. */
+export async function deleteCashExpense(transactionId: string): Promise<void> {
+  check(await supabase.rpc('delete_cash_expense', { p_transaction_id: transactionId }));
+}
+
 /** Permanently deletes the signed-in user's account. Needs a one-time PIN token. */
 export async function deleteMyAccount(userId: string, authToken: string): Promise<void> {
   check(await supabase.rpc('delete_my_account', { p_auth_token: authToken }));
@@ -503,6 +570,84 @@ export async function sendMoney(input: {
   ) as string;
 }
 
+export async function requestMoney(input: {
+  payerId: string;
+  amountCents: number;
+  note?: string;
+}): Promise<string> {
+  return check(
+    await supabase.rpc('request_money', {
+      p_payer_id: input.payerId,
+      p_amount_cents: input.amountCents,
+      p_note: input.note?.trim() || null,
+    })
+  ) as string;
+}
+
+/** Both directions, open ones first. */
+export async function listMoneyRequests(): Promise<MoneyRequest[]> {
+  const rows = check(await supabase.rpc('list_money_requests')) as {
+    id: string;
+    incoming: boolean;
+    other_id: string;
+    full_name: string;
+    wallet_tag: string;
+    amount_cents: number;
+    currency: string;
+    note: string | null;
+    status: MoneyRequest['status'];
+    created_at: string;
+  }[];
+  return rows.map((r) => ({
+    id: r.id,
+    incoming: r.incoming,
+    other: mapPerson({ ...r, id: r.other_id }),
+    amountCents: Number(r.amount_cents),
+    currency: r.currency,
+    note: r.note ?? undefined,
+    status: r.status,
+    createdAt: r.created_at,
+  }));
+}
+
+/** Sends the money and closes the request together. Returns the transaction id. */
+export async function payMoneyRequest(input: {
+  requestId: string;
+  /** One-time token from verifyPin(). */
+  authToken: string;
+}): Promise<string> {
+  return check(
+    await supabase.rpc('pay_money_request', {
+      p_request_id: input.requestId,
+      p_auth_token: input.authToken,
+    })
+  ) as string;
+}
+
+/** Declines a request made to me, or cancels one I made. */
+export async function closeMoneyRequest(requestId: string): Promise<void> {
+  check(await supabase.rpc('close_money_request', { p_request_id: requestId }));
+}
+
+/** People I stopped from asking me for money. */
+export async function listBlockedUsers(): Promise<Contact[]> {
+  const rows = check(await supabase.rpc('list_blocked_users')) as {
+    id: string;
+    full_name: string;
+    wallet_tag: string;
+  }[];
+  return rows.map(mapPerson);
+}
+
+/** Stops their money requests and declines one that is waiting. Transfers still work. */
+export async function blockUser(userId: string): Promise<void> {
+  check(await supabase.rpc('block_user', { p_user_id: userId }));
+}
+
+export async function unblockUser(userId: string): Promise<void> {
+  check(await supabase.rpc('unblock_user', { p_user_id: userId }));
+}
+
 export async function addExpense(input: {
   amountCents: number;
   categoryId: string;
@@ -511,7 +656,20 @@ export async function addExpense(input: {
   idempotencyKey: string;
   /** Required when deductFromWallet is true. */
   authToken?: string;
+  /** For cash spent on an earlier day. Wallet payments always happen now. */
+  spentAt?: Date;
 }): Promise<string> {
+  if (input.spentAt && !input.deductFromWallet) {
+    return check(
+      await supabase.rpc('add_cash_expense', {
+        p_amount_cents: input.amountCents,
+        p_category_id: input.categoryId,
+        p_spent_at: input.spentAt.toISOString(),
+        p_note: input.note?.trim() || null,
+        p_idempotency_key: input.idempotencyKey,
+      })
+    ) as string;
+  }
   return check(
     await supabase.rpc('add_expense', {
       p_amount_cents: input.amountCents,

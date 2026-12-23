@@ -11,6 +11,8 @@ import { TransactionItem } from '@/src/components/wallet/TransactionItem';
 import { EmptyState, ErrorState, LoadingState } from '@/src/components/wallet/States';
 import { useWalletTheme } from '@/src/store/wallet-theme-store';
 import {
+  useExpenseCategories,
+  useMoneyRequests,
   useProfile,
   useRecentTransactions,
   useRefreshWallet,
@@ -19,6 +21,8 @@ import {
 import { walletErrorMessage } from '@/src/services/wallet-api';
 import { usePrefs } from '@/src/store/prefs-store';
 import { hasUnreadIncoming } from '@/src/utils/activity';
+import { budgetWarnings } from '@/src/utils/budget';
+import { formatMoney } from '@/src/utils/money';
 import { t, useT } from '@/src/i18n';
 
 function greeting(date = new Date()): string {
@@ -35,6 +39,8 @@ export default function HomeScreen() {
   const profile = useProfile();
   const wallet = useWallet();
   const recent = useRecentTransactions(5);
+  const warnings = budgetWarnings(useExpenseCategories().data ?? []);
+  const asked = (useMoneyRequests().data ?? []).filter((r) => r.incoming && r.status === 'pending');
   const { notificationsSeenAt } = usePrefs();
   const hasUnread = hasUnreadIncoming(recent.data, notificationsSeenAt);
   const refreshWallet = useRefreshWallet();
@@ -62,21 +68,31 @@ export default function HomeScreen() {
         }
       >
         <View style={styles.header}>
-          <View>
+          <View style={styles.headerText}>
             <Text style={[styles.greet, { color: palette.mutedForeground }]}>{greeting()}</Text>
             <Text style={[styles.name, { color: palette.foreground }]} numberOfLines={1}>
               {profile.data?.fullName || (profile.isLoading ? ' ' : t('Welcome'))}
             </Text>
           </View>
-          <Pressable
-            onPress={() => router.push('/(app)/notifications')}
-            style={[styles.bell, { backgroundColor: palette.card, borderColor: palette.border }]}
-            accessibilityRole="button"
-            accessibilityLabel={hasUnread ? t('Notifications, new activity') : t('Notifications')}
-          >
-            <DynamicIcon name="bell" size={20} color={palette.foreground} />
-            {hasUnread ? <View style={[styles.dot, { backgroundColor: palette.error }]} /> : null}
-          </Pressable>
+          <View style={styles.headerActions}>
+            <Pressable
+              onPress={() => router.push('/(app)/scan')}
+              style={[styles.bell, { backgroundColor: palette.card, borderColor: palette.border }]}
+              accessibilityRole="button"
+              accessibilityLabel={t('Scan to pay')}
+            >
+              <DynamicIcon name="scan" size={20} color={palette.foreground} />
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/(app)/notifications')}
+              style={[styles.bell, { backgroundColor: palette.card, borderColor: palette.border }]}
+              accessibilityRole="button"
+              accessibilityLabel={hasUnread ? t('Notifications, new activity') : t('Notifications')}
+            >
+              <DynamicIcon name="bell" size={20} color={palette.foreground} />
+              {hasUnread ? <View style={[styles.dot, { backgroundColor: palette.error }]} /> : null}
+            </Pressable>
+          </View>
         </View>
 
         <BalanceCard
@@ -101,6 +117,53 @@ export default function HomeScreen() {
           />
         </View>
 
+        {asked.length > 0 ? (
+          <Pressable
+            onPress={() => router.push('/(app)/requests')}
+            style={[styles.budgets, { backgroundColor: palette.card, borderColor: palette.border }]}
+            accessibilityRole="button"
+          >
+            <View style={styles.budgetRow}>
+              <DynamicIcon name="users" size={20} color={palette.primary} />
+              <Text style={[styles.budgetName, { color: palette.foreground }]}>
+                {asked.length === 1
+                  ? t('{name} is asking you for {amount}', {
+                      name: asked[0].other.name,
+                      amount: formatMoney(asked[0].amountCents, asked[0].currency),
+                    })
+                  : t('Money requests waiting: {count}', { count: asked.length })}
+              </Text>
+              <DynamicIcon name="chevron-right" size={20} color={palette.mutedForeground} />
+            </View>
+          </Pressable>
+        ) : null}
+
+        {warnings.length > 0 ? (
+          <Pressable
+            onPress={() => router.push('/(app)/budgets')}
+            style={[styles.budgets, { backgroundColor: palette.card, borderColor: palette.border }]}
+            accessibilityRole="button"
+          >
+            {warnings.map((c) => (
+              <View key={c.id} style={styles.budgetRow}>
+                <DynamicIcon name={c.icon} size={20} color={c.color} />
+                <Text style={[styles.budgetName, { color: palette.foreground }]} numberOfLines={1}>
+                  {c.name}
+                </Text>
+                <Text style={{ color: c.leftCents < 0 ? palette.error : palette.mutedForeground }}>
+                  {c.leftCents < 0
+                    ? t('Over budget by {amount}', {
+                        amount: formatMoney(-c.leftCents, wallet.data?.currency),
+                      })
+                    : t('{amount} left this month', {
+                        amount: formatMoney(c.leftCents, wallet.data?.currency),
+                      })}
+                </Text>
+              </View>
+            ))}
+          </Pressable>
+        ) : null}
+
         <View
           style={[styles.sheet, { backgroundColor: palette.card, borderColor: palette.border }]}
         >
@@ -108,7 +171,10 @@ export default function HomeScreen() {
             <Text style={[styles.sheetTitle, { color: palette.foreground }]}>
               {t('Recent Transactions')}
             </Text>
-            <Pressable onPress={() => router.push('/(app)/(tabs)/transactions')}>
+            <Pressable
+              onPress={() => router.push('/(app)/(tabs)/transactions')}
+              accessibilityRole="button"
+            >
               <Text style={{ color: palette.primary, fontWeight: '700', fontSize: 14 }}>
                 {t('See All')}
               </Text>
@@ -142,6 +208,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 24,
   },
+  headerText: { flex: 1 },
+  headerActions: { flexDirection: 'row', gap: 10 },
   greet: { fontSize: 14 },
   name: { fontSize: 20, fontWeight: '800', marginTop: 4 },
   bell: {
@@ -165,6 +233,15 @@ const styles = StyleSheet.create({
     marginTop: 24,
     marginBottom: 8,
   },
+  budgets: {
+    marginTop: 16,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  budgetRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  budgetName: { flex: 1, fontWeight: '600' },
   sheet: {
     marginTop: 16,
     borderTopLeftRadius: 28,

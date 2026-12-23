@@ -14,6 +14,12 @@ export function activityText(tx: Transaction): { title: string; body: string } {
         : t('Someone sent you {amount}.', { amount }),
     };
   }
+  if (tx.topupRefund) {
+    return {
+      title: t('Top-up refunded'),
+      body: t('{amount} from a refunded top-up was taken out of your wallet.', { amount }),
+    };
+  }
   if (tx.type === 'transfer') {
     return {
       title: t('Money sent'),

@@ -29,6 +29,7 @@ const NAME_MAP: Record<string, IconName> = {
   eye: 'eye-outline',
   'eye-off': 'eye-off-outline',
   user: 'account-outline',
+  'chevron-left': 'chevron-left',
   'chevron-right': 'chevron-right',
   moon: 'weather-night',
   sun: 'white-balance-sunny',
@@ -56,9 +57,11 @@ const NAME_MAP: Record<string, IconName> = {
   plane: 'airplane',
   paw: 'paw',
   camera: 'camera-outline',
+  scan: 'qrcode-scan',
+  statement: 'file-document-outline',
 };
 
-const DIRECTIONAL = new Set(['chevron-right', 'arrow-right', 'send']);
+const DIRECTIONAL = new Set(['chevron-left', 'chevron-right', 'arrow-right', 'send']);
 
 function toKey(name: string): string {
   return name.replace(/-/g, '').toLowerCase();

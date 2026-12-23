@@ -13,16 +13,27 @@ export type Prefs = {
   notificationsEnabled: boolean;
   /** ISO time the notifications screen was last opened; newer activity counts as unread. */
   notificationsSeenAt: string | null;
+  /** Ask for the fingerprint, face or phone passcode when the app opens. */
+  appLock: boolean;
+  /** Show dots instead of the balance on Home. */
+  balanceHidden: boolean;
 };
 
 // Alerts are opt-in: turning them on is what asks for the OS permission.
-const DEFAULT_PREFS: Prefs = { notificationsEnabled: false, notificationsSeenAt: null };
+const DEFAULT_PREFS: Prefs = {
+  notificationsEnabled: false,
+  notificationsSeenAt: null,
+  appLock: false,
+  balanceHidden: false,
+};
 
 const storageKey = (uid: string) => `qirsh_prefs_${uid}`;
 
 type PrefsState = {
   uid: string | null;
   prefs: Prefs;
+  /** False until the saved preferences have been read. */
+  ready: boolean;
   load: (uid: string | null) => Promise<void>;
   update: (patch: Partial<Prefs>) => Promise<void>;
 };
@@ -30,8 +41,9 @@ type PrefsState = {
 export const usePrefsStore = create<PrefsState>((set, get) => ({
   uid: null,
   prefs: DEFAULT_PREFS,
+  ready: false,
   load: async (uid) => {
-    set({ uid, prefs: DEFAULT_PREFS });
+    set({ uid, prefs: DEFAULT_PREFS, ready: false });
     if (!uid) return;
     try {
       const raw = await storage.getItem(storageKey(uid));
@@ -42,6 +54,7 @@ export const usePrefsStore = create<PrefsState>((set, get) => ({
     } catch {
       /* keep defaults */
     }
+    if (get().uid === uid) set({ ready: true });
   },
   update: async (patch) => {
     const { uid, prefs } = get();

@@ -2,9 +2,10 @@ import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { showAlert } from '@/src/components/AppAlert';
 import { Text, TextInput } from '@/src/components/ui/Text';
 import { GradientButton } from '@/src/components/wallet/GradientButton';
 import { Header } from '@/src/components/wallet/Header';
@@ -63,15 +64,15 @@ export default function AddMoneyScreen() {
       const success =
         result.type === 'success' ? Linking.parse(result.url).queryParams?.success : null;
       if (success === 'true') {
-        Alert.alert(
+        showAlert(
           t('Payment received'),
           t('{amount} will show in your balance in a moment.', { amount: amountText })
         );
       } else if (success === 'false') {
-        Alert.alert(t("Payment didn't go through"), t('No money was taken. You can try again.'));
+        showAlert(t("Payment didn't go through"), t('No money was taken. You can try again.'));
         return;
       } else {
-        Alert.alert(
+        showAlert(
           t('Payment sent to Paymob'),
           t('If the payment went through, {amount} will show in your balance in a moment.', {
             amount: amountText,
@@ -80,7 +81,7 @@ export default function AddMoneyScreen() {
       }
       router.back();
     } catch (e) {
-      Alert.alert(t("Couldn't start the payment"), walletErrorMessage(e));
+      showAlert(t("Couldn't start the payment"), walletErrorMessage(e));
     } finally {
       setBusy(false);
     }

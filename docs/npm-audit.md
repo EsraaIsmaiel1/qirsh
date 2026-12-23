@@ -1,8 +1,8 @@
 # npm audit: known findings
 
-Last reviewed 2026-12-22, on Expo SDK 58 (`expo` 58.1.4). `npm audit` reports 42 findings
-(25 moderate, 17 high). They all come from five packages, and each fix needs a major version that
-Expo, Jest or react-native-svg pin. They are left for those projects to update.
+Last reviewed 2026-12-23, on Expo SDK 58 (`expo` 58.1.5). `npm audit` reports 43 findings
+(24 moderate, 19 high; the count can shift by one between runs). They all come from five
+packages, and each fix needs a major version that Expo, Jest or react-native-svg pin. They are left for those projects to update.
 
 Don't run `npm audit fix --force`: its "fix" downgrades `expo` to 52, `jest` to 30.4.2 and
 `react-native-svg` to 10.
